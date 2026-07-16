@@ -16,3 +16,4 @@ import Aeneas.Tactic.Step.Tests.IntroOutputsRecursion
 import Aeneas.Tactic.Step.Tests.ArrayFromFn
 import Aeneas.Tactic.Step.Tests.HigherOrderResult
 import Aeneas.Tactic.Step.Tests.MvcgenResult
+import Aeneas.Tactic.Step.Tests.SpecPartial
