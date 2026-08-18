@@ -8,7 +8,7 @@ import Aeneas.Tactic.Step
 `HigherOrderOption.lean`, the closure functions are marked with `step_simps` so that `step` can go
 through them. -/
 
-open Aeneas Aeneas.Std Result
+open Aeneas Aeneas.Std RustM
 
 namespace array_from_fn
 
@@ -18,12 +18,12 @@ namespace array_from_fn
 
 @[step_simps]
 def squares.closure.call_mut (c : squares.closure) (tupled_args : Usize) :
-    Result (U32 × squares.closure) := do
+    RustM (U32 × squares.closure) := do
   let i ← tupled_args * tupled_args
   let i1 ← lift (UScalar.cast .U32 i)
   ok (i1, c)
 
-def squares.closure.call_once (c : squares.closure) (i : Usize) : Result U32 := do
+def squares.closure.call_once (c : squares.closure) (i : Usize) : RustM U32 := do
   let (i1, _) ← squares.closure.call_mut c i
   ok i1
 
@@ -33,7 +33,7 @@ def squares.closure.call_once (c : squares.closure) (i : Usize) : Result U32 := 
 @[reducible] def squares.closure.FnMut : core.ops.function.FnMut squares.closure Usize U32 :=
   { FnOnceInst := squares.closure.FnOnce, call_mut := squares.closure.call_mut }
 
-def squares : Result (Array U32 4#usize) :=
+def squares : RustM (Array U32 4#usize) :=
   core.array.from_fn 4#usize squares.closure.FnMut ()
 
 example : squares ⦃ a => ∀ j < 4, a[j]!.val = j * j ⦄ := by
@@ -51,11 +51,11 @@ postcondition from the body of the closure. -/
 
 @[step_simps]
 def succs.closure.call_mut (c : succs.closure) (tupled_args : Usize) :
-    Result (Usize × succs.closure) := do
+    RustM (Usize × succs.closure) := do
   let i ← tupled_args + 1#usize
   ok (i, c)
 
-def succs.closure.call_once (c : succs.closure) (i : Usize) : Result Usize := do
+def succs.closure.call_once (c : succs.closure) (i : Usize) : RustM Usize := do
   let (i1, _) ← succs.closure.call_mut c i
   ok i1
 
@@ -65,7 +65,7 @@ def succs.closure.call_once (c : succs.closure) (i : Usize) : Result Usize := do
 @[reducible] def succs.closure.FnMut : core.ops.function.FnMut succs.closure Usize Usize :=
   { FnOnceInst := succs.closure.FnOnce, call_mut := succs.closure.call_mut }
 
-def succs : Result (Array Usize 4#usize) :=
+def succs : RustM (Array Usize 4#usize) :=
   core.array.from_fn 4#usize succs.closure.FnMut ()
 
 example : succs ⦃ a => ∀ j (hj : j < a.val.length), (a.val[j]).val = j + 1 ⦄ := by
@@ -79,14 +79,14 @@ example : succs ⦃ a => ∀ j (hj : j < a.val.length), (a.val[j]).val = j + 1 �
 
 @[step_simps]
 def stateful.closure.call_mut (c : stateful.closure) (tupled_args : Usize) :
-    Result (U32 × stateful.closure) := do
+    RustM (U32 × stateful.closure) := do
   let i ← c + 1#u32
   let i1 ← i * 100#u32
   let i2 ← lift (UScalar.cast .U32 tupled_args)
   let i3 ← i1 + i2
   ok (i3, i)
 
-def stateful.closure.call_once (c : stateful.closure) (i : Usize) : Result U32 := do
+def stateful.closure.call_once (c : stateful.closure) (i : Usize) : RustM U32 := do
   let (i1, _) ← stateful.closure.call_mut c i
   ok i1
 
@@ -96,7 +96,7 @@ def stateful.closure.call_once (c : stateful.closure) (i : Usize) : Result U32 :
 @[reducible] def stateful.closure.FnMut : core.ops.function.FnMut stateful.closure Usize U32 :=
   { FnOnceInst := stateful.closure.FnOnce, call_mut := stateful.closure.call_mut }
 
-def stateful : Result (Array U32 4#usize) :=
+def stateful : RustM (Array U32 4#usize) :=
   core.array.from_fn 4#usize stateful.closure.FnMut 0#u32
 
 /- The counter's invariant: before the call on index `i`, the counter is `i`. -/

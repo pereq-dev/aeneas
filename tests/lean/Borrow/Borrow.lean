@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -26,14 +26,14 @@ namespace borrow
 def check
   {T : Type _} (coreborrowBorrowTU32Inst : core.borrow.Borrow T Std.U32)
   (s : T) :
-  Result Std.U32
+  RustM Std.U32
   := do
   coreborrowBorrowTU32Inst.borrow s
 
 /-- [borrow::test_check]:
     Source: 'tests/src/borrow.rs', lines 15:0-17:1
     Visibility: public -/
-def test_check : Result Unit := do
+def test_check : RustM Unit := do
   let left_val ← check (core.borrow.Borrow.Blanket Std.U32) 5#u32
   massert (left_val = 5#u32)
 
@@ -43,13 +43,13 @@ def test_check : Result Unit := do
 /-- [borrow::direct]:
     Source: 'tests/src/borrow.rs', lines 20:0-22:1
     Visibility: public -/
-def direct (x : Std.U32) : Result Std.U32 := do
+def direct (x : Std.U32) : RustM Std.U32 := do
   core.borrow.Borrow.Blanket.borrow x
 
 /-- [borrow::test_direct]:
     Source: 'tests/src/borrow.rs', lines 25:0-27:1
     Visibility: public -/
-def test_direct : Result Unit := do
+def test_direct : RustM Unit := do
   let left_val ← direct 3#u32
   massert (left_val = 3#u32)
 

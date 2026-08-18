@@ -3,7 +3,7 @@ public import Aeneas
 public import Borrow.Borrow
 public section
 
-open Aeneas Aeneas.Std Result
+open Aeneas Aeneas.Std RustM
 
 /-! Proofs for the `impl<T> Borrow<T> for T` examples. -/
 

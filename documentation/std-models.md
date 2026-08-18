@@ -23,7 +23,7 @@ In `tests/src/<name>.rs`, write **every example of the documentation of the new 
 #![feature(register_tool)]
 #![register_tool(verify)]
 
-pub fn incr(r: Result<u32, bool>) -> Result<u32, bool> {
+pub fn incr(r: RustM<u32, bool>) -> RustM<u32, bool> {
     r.map(|v| v + 1)
 }
 

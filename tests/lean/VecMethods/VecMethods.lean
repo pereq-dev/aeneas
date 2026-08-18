@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -23,13 +23,13 @@ namespace vec_methods
 /-- [vec_methods::new_is_empty]:
     Source: 'tests/src/vec-methods.rs', lines 10:0-13:1
     Visibility: public -/
-def new_is_empty : Result Bool := do
+def new_is_empty : RustM Bool := do
   alloc.vec.Vec.is_empty (alloc.vec.Vec.new Std.I32)
 
 /-- [vec_methods::test_new_is_empty]:
     Source: 'tests/src/vec-methods.rs', lines 16:0-18:1
     Visibility: public -/
-def test_new_is_empty : Result Unit := do
+def test_new_is_empty : RustM Unit := do
   let b ← new_is_empty
   massert b
 
@@ -39,14 +39,14 @@ def test_new_is_empty : Result Unit := do
 /-- [vec_methods::pushed_is_empty]:
     Source: 'tests/src/vec-methods.rs', lines 20:0-24:1
     Visibility: public -/
-def pushed_is_empty : Result Bool := do
+def pushed_is_empty : RustM Bool := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.I32) 1#i32
   alloc.vec.Vec.is_empty v
 
 /-- [vec_methods::test_pushed_is_empty]:
     Source: 'tests/src/vec-methods.rs', lines 27:0-29:1
     Visibility: public -/
-def test_pushed_is_empty : Result Unit := do
+def test_pushed_is_empty : RustM Unit := do
   let b ← pushed_is_empty
   massert (¬ b)
 
@@ -57,7 +57,7 @@ def test_pushed_is_empty : Result Unit := do
     Source: 'tests/src/vec-methods.rs', lines 32:0-38:1
     Visibility: public -/
 def first_or
-  (v : alloc.vec.Vec Std.U32) (default : Std.U32) : Result Std.U32 := do
+  (v : alloc.vec.Vec Std.U32) (default : Std.U32) : RustM Std.U32 := do
   let b ← alloc.vec.Vec.is_empty v
   if b
   then ok default
@@ -68,7 +68,7 @@ def first_or
 /-- [vec_methods::test_first_or]:
     Source: 'tests/src/vec-methods.rs', lines 41:0-46:1
     Visibility: public -/
-def test_first_or : Result Unit := do
+def test_first_or : RustM Unit := do
   let left_val ← first_or (alloc.vec.Vec.new Std.U32) 7#u32
   massert (left_val = 7#u32)
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U32) 3#u32

@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -29,14 +29,14 @@ def identity.closure := Unit
     Source: 'tests/src/array-constructors.rs', lines 11:25-11:30 -/
 def identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
   (c : identity.closure) (tupled_args : Std.Usize) :
-  Result (Std.Usize × identity.closure)
+  RustM (Std.Usize × identity.closure)
   := do
   ok (tupled_args, c)
 
 /-- [array_constructors::identity::{impl core::ops::function::FnOnce<(usize,), usize> for array_constructors::identity::{closure}}::call_once]:
     Source: 'tests/src/array-constructors.rs', lines 11:25-11:30 -/
 def identity.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
-  (c : identity.closure) (i : Std.Usize) : Result Std.Usize := do
+  (c : identity.closure) (i : Std.Usize) : RustM Std.Usize := do
   let (i1, _) ←
     identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut c i
   ok i1
@@ -63,14 +63,14 @@ def identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize :
 /-- [array_constructors::identity]:
     Source: 'tests/src/array-constructors.rs', lines 10:0-12:1
     Visibility: public -/
-def identity : Result (Array Std.Usize 5#usize) := do
+def identity : RustM (Array Std.Usize 5#usize) := do
   core.array.from_fn 5#usize
     identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize ()
 
 /-- [array_constructors::test_identity]:
     Source: 'tests/src/array-constructors.rs', lines 15:0-17:1
     Visibility: public -/
-def test_identity : Result Unit := do
+def test_identity : RustM Unit := do
   let left_val ← identity
   let b ←
     core.array.equality.PartialEqArray.eq core.cmp.PartialEqUsize left_val
@@ -89,7 +89,7 @@ def double.closure := Unit
     Source: 'tests/src/array-constructors.rs', lines 20:25-20:34 -/
 def double.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
   (c : double.closure) (tupled_args : Std.Usize) :
-  Result (Std.Usize × double.closure)
+  RustM (Std.Usize × double.closure)
   := do
   let i ← tupled_args * 2#usize
   ok (i, c)
@@ -97,7 +97,7 @@ def double.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
 /-- [array_constructors::double::{impl core::ops::function::FnOnce<(usize,), usize> for array_constructors::double::{closure}}::call_once]:
     Source: 'tests/src/array-constructors.rs', lines 20:25-20:34 -/
 def double.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
-  (c : double.closure) (i : Std.Usize) : Result Std.Usize := do
+  (c : double.closure) (i : Std.Usize) : RustM Std.Usize := do
   let (i1, _) ←
     double.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut c i
   ok i1
@@ -123,14 +123,14 @@ def double.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize :
 /-- [array_constructors::double]:
     Source: 'tests/src/array-constructors.rs', lines 19:0-21:1
     Visibility: public -/
-def double : Result (Array Std.Usize 8#usize) := do
+def double : RustM (Array Std.Usize 8#usize) := do
   core.array.from_fn 8#usize
     double.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize ()
 
 /-- [array_constructors::test_double]:
     Source: 'tests/src/array-constructors.rs', lines 24:0-26:1
     Visibility: public -/
-def test_double : Result Unit := do
+def test_double : RustM Unit := do
   let left_val ← double
   let b ←
     core.array.equality.PartialEqArray.eq core.cmp.PartialEqUsize left_val
@@ -152,7 +152,7 @@ def evens.closure := Unit
     Source: 'tests/src/array-constructors.rs', lines 29:25-29:39 -/
 def evens.closure.Insts.CoreOpsFunctionFnMutTupleUsizeBool.call_mut
   (c : evens.closure) (tupled_args : Std.Usize) :
-  Result (Bool × evens.closure)
+  RustM (Bool × evens.closure)
   := do
   let i ← tupled_args % 2#usize
   ok (i = 0#usize, c)
@@ -160,7 +160,7 @@ def evens.closure.Insts.CoreOpsFunctionFnMutTupleUsizeBool.call_mut
 /-- [array_constructors::evens::{impl core::ops::function::FnOnce<(usize,), bool> for array_constructors::evens::{closure}}::call_once]:
     Source: 'tests/src/array-constructors.rs', lines 29:25-29:39 -/
 def evens.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeBool.call_once
-  (c : evens.closure) (i : Std.Usize) : Result Bool := do
+  (c : evens.closure) (i : Std.Usize) : RustM Bool := do
   let (b, _) ←
     evens.closure.Insts.CoreOpsFunctionFnMutTupleUsizeBool.call_mut c i
   ok b
@@ -186,14 +186,14 @@ def evens.closure.Insts.CoreOpsFunctionFnMutTupleUsizeBool :
 /-- [array_constructors::evens]:
     Source: 'tests/src/array-constructors.rs', lines 28:0-30:1
     Visibility: public -/
-def evens : Result (Array Bool 5#usize) := do
+def evens : RustM (Array Bool 5#usize) := do
   core.array.from_fn 5#usize
     evens.closure.Insts.CoreOpsFunctionFnMutTupleUsizeBool ()
 
 /-- [array_constructors::test_evens]:
     Source: 'tests/src/array-constructors.rs', lines 33:0-35:1
     Visibility: public -/
-def test_evens : Result Unit := do
+def test_evens : RustM Unit := do
   let left_val ← evens
   let b ←
     core.array.equality.PartialEqArray.eq core.cmp.PartialEqBool left_val
@@ -212,7 +212,7 @@ def powers_of_two.closure := Std.I32
     Source: 'tests/src/array-constructors.rs', lines 39:25-43:5 -/
 def powers_of_two.closure.Insts.CoreOpsFunctionFnMutTupleUsizeI32.call_mut
   (c : powers_of_two.closure) (tupled_args : Std.Usize) :
-  Result (Std.I32 × powers_of_two.closure)
+  RustM (Std.I32 × powers_of_two.closure)
   := do
   let i ← c * 2#i32
   ok (c, i)
@@ -220,7 +220,7 @@ def powers_of_two.closure.Insts.CoreOpsFunctionFnMutTupleUsizeI32.call_mut
 /-- [array_constructors::powers_of_two::{impl core::ops::function::FnOnce<(usize,), i32> for array_constructors::powers_of_two::{closure}}::call_once]:
     Source: 'tests/src/array-constructors.rs', lines 39:25-43:5 -/
 def powers_of_two.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeI32.call_once
-  (c : powers_of_two.closure) (i : Std.Usize) : Result Std.I32 := do
+  (c : powers_of_two.closure) (i : Std.Usize) : RustM Std.I32 := do
   let (i1, _) ←
     powers_of_two.closure.Insts.CoreOpsFunctionFnMutTupleUsizeI32.call_mut c i
   ok i1
@@ -247,14 +247,14 @@ def powers_of_two.closure.Insts.CoreOpsFunctionFnMutTupleUsizeI32 :
 /-- [array_constructors::powers_of_two]:
     Source: 'tests/src/array-constructors.rs', lines 37:0-44:1
     Visibility: public -/
-def powers_of_two : Result (Array Std.I32 6#usize) := do
+def powers_of_two : RustM (Array Std.I32 6#usize) := do
   core.array.from_fn 6#usize
     powers_of_two.closure.Insts.CoreOpsFunctionFnMutTupleUsizeI32 1#i32
 
 /-- [array_constructors::test_powers_of_two]:
     Source: 'tests/src/array-constructors.rs', lines 47:0-49:1
     Visibility: public -/
-def test_powers_of_two : Result Unit := do
+def test_powers_of_two : RustM Unit := do
   let left_val ← powers_of_two
   let b ←
     core.array.equality.PartialEqArray.eq core.cmp.PartialEqI32 left_val
@@ -273,7 +273,7 @@ def counter.closure := Std.U32
     Source: 'tests/src/array-constructors.rs', lines 54:25-57:5 -/
 def counter.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU32.call_mut
   (c : counter.closure) (tupled_args : Std.Usize) :
-  Result (Std.U32 × counter.closure)
+  RustM (Std.U32 × counter.closure)
   := do
   let i ← c + 1#u32
   let i1 ← i * 100#u32
@@ -284,7 +284,7 @@ def counter.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU32.call_mut
 /-- [array_constructors::counter::{impl core::ops::function::FnOnce<(usize,), u32> for array_constructors::counter::{closure}}::call_once]:
     Source: 'tests/src/array-constructors.rs', lines 54:25-57:5 -/
 def counter.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU32.call_once
-  (c : counter.closure) (i : Std.Usize) : Result Std.U32 := do
+  (c : counter.closure) (i : Std.Usize) : RustM Std.U32 := do
   let (i1, _) ←
     counter.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU32.call_mut c i
   ok i1
@@ -310,14 +310,14 @@ def counter.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU32 :
 /-- [array_constructors::counter]:
     Source: 'tests/src/array-constructors.rs', lines 52:0-58:1
     Visibility: public -/
-def counter : Result (Array Std.U32 4#usize) := do
+def counter : RustM (Array Std.U32 4#usize) := do
   core.array.from_fn 4#usize
     counter.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU32 0#u32
 
 /-- [array_constructors::test_counter]:
     Source: 'tests/src/array-constructors.rs', lines 61:0-63:1
     Visibility: public -/
-def test_counter : Result Unit := do
+def test_counter : RustM Unit := do
   let left_val ← counter
   let b ←
     core.array.equality.PartialEqArray.eq core.cmp.PartialEqU32 left_val
@@ -336,14 +336,14 @@ def test_empty.closure := Unit
     Source: 'tests/src/array-constructors.rs', lines 68:43-68:55 -/
 def test_empty.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU32.call_mut
   (c : test_empty.closure) (tupled_args : Std.Usize) :
-  Result (Std.U32 × test_empty.closure)
+  RustM (Std.U32 × test_empty.closure)
   := do
   fail panic
 
 /-- [array_constructors::test_empty::{impl core::ops::function::FnOnce<(usize,), u32> for array_constructors::test_empty::{closure}}::call_once]:
     Source: 'tests/src/array-constructors.rs', lines 68:43-68:55 -/
 def test_empty.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU32.call_once
-  (c : test_empty.closure) (i : Std.Usize) : Result Std.U32 := do
+  (c : test_empty.closure) (i : Std.Usize) : RustM Std.U32 := do
   let (i1, _) ←
     test_empty.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU32.call_mut c i
   ok i1
@@ -370,7 +370,7 @@ def test_empty.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU32 :
 /-- [array_constructors::test_empty]:
     Source: 'tests/src/array-constructors.rs', lines 67:0-70:1
     Visibility: public -/
-def test_empty : Result Unit := do
+def test_empty : RustM Unit := do
   let a ←
     core.array.from_fn 0#usize
       test_empty.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU32 ()

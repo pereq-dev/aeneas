@@ -7,13 +7,13 @@ public section
 
 namespace Aeneas.Std
 
-open Result
+open RustM
 
-/-- Model of `Result::map` (<https://doc.rust-lang.org/std/result/enum.Result.html#method.map>).
+/-- Model of `Result::map` (<https://doc.rust-lang.org/std/result/enum.RustM.html#method.map>).
 The closure is called exactly once on `Ok`, and never on `Err`; `map` itself can't panic, but the closure can. -/
 @[expose, rust_fun "core::result::{core::result::Result<@T, @E>}::map"]
 def core.result.Result.map {T E U F : Type _} (fnOnce : core.ops.function.FnOnce F T U)
-  (x : core.result.Result T E) (f : F) : Std.Result (core.result.Result U E) :=
+  (x : core.result.Result T E) (f : F) : Std.RustM (core.result.Result U E) :=
   match x with
   | .Ok value => do
       let mapped ← fnOnce.call_once f value
@@ -73,7 +73,7 @@ theorem core.result.Result.map.spec {T E U F : Type _}
 def core.result.Result.map_err
   {T E F O : Type _} (fnOnce : core.ops.function.FnOnce O E F)
   (x : core.result.Result T E) (f : O) :
-  Std.Result (core.result.Result T F) :=
+  Std.RustM (core.result.Result T F) :=
   match x with
   | .Ok value => ok (.Ok value)
   | .Err error => do

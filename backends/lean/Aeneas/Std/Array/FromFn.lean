@@ -13,20 +13,20 @@ creates the array `[cb(0), cb(1), ..., cb(N - 1)]`. -/
 
 namespace Aeneas.Std
 
-open Result WP
+open RustM WP
 
 /-- Rust fills the array with a `while` loop which calls the closure on the indices `0, 1, …, N - 1`
     and pushes each result into a buffer (`try_from_fn_erased`). -/
 @[expose, rust_fun "core::array::from_fn"]
 def core.array.from_fn {T F : Type u} (N : Usize) (inst : core.ops.function.FnMut F Usize T)
-    (f : F) : Result (Array T N) := do
-  let (v, _) ← StateT.run (Vector.ofFnM (m := StateT F Result) (n := N.val) fun i g =>
+    (f : F) : RustM (Array T N) := do
+  let (v, _) ← StateT.run (Vector.ofFnM (m := StateT F RustM) (n := N.val) fun i g =>
     inst.call_mut g (UScalar.ofNatCore i.val (by scalar_tac))) f
   ok (Array.from v.toList (by simp))
 
 /-- Specification of `Vector.ofFnM` in the state monad, for an invariant `inv` on the state. -/
 private theorem core.array.from_fn.ofFnM_spec {T F : Type u} {n : Nat}
-    (fm : Fin n → StateT F Result T) {post : Nat → T → Prop} (inv : Nat → F → Prop)
+    (fm : Fin n → StateT F RustM T) {post : Nat → T → Prop} (inv : Nat → F → Prop)
     (h : ∀ (i : Fin n) g, inv i.val g →
       (fm i).run g ⦃ (v : T) (g' : F) => post i.val v ∧ inv (i.val + 1) g' ⦄)
     (g : F) (hinv : inv 0 g) :

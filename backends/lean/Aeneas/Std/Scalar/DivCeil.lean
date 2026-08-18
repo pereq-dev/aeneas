@@ -7,7 +7,7 @@ public section
 
 namespace Aeneas.Std
 
-open Result Error ScalarElab
+open RustM Error ScalarElab
 
 /-! ## `{u8,u16,...}::div_ceil`
 
@@ -16,29 +16,29 @@ Rust defines `div_ceil` on the unsigned integers only
 It panics when `rhs == 0` and otherwise returns the ceiling of `self / rhs`, which can't overflow -/
 
 /-- Model of `div_ceil`, for every unsigned width: Mathlib's ceiling division `x ⌈/⌉ y`. -/
-@[expose] def UScalar.div_ceil {ty : UScalarTy} (x y : UScalar ty) : Result (UScalar ty) :=
+@[expose] def UScalar.div_ceil {ty : UScalarTy} (x y : UScalar ty) : RustM (UScalar ty) :=
   if h : y.val = 0 then fail divisionByZero
   else ok (UScalar.ofNatCore (x.val ⌈/⌉ y.val)
     (Nat.lt_of_le_of_lt ((ceilDiv_le_iff_le_mul (Nat.pos_of_ne_zero h)).2
       (Nat.le_mul_of_pos_left x.val (Nat.pos_of_ne_zero h))) x.hBounds))
 
 @[expose, rust_fun "core::num::{u8}::div_ceil"]
-def core.num.U8.div_ceil (x y : U8) : Result U8 := UScalar.div_ceil x y
+def core.num.U8.div_ceil (x y : U8) : RustM U8 := UScalar.div_ceil x y
 
 @[expose, rust_fun "core::num::{u16}::div_ceil"]
-def core.num.U16.div_ceil (x y : U16) : Result U16 := UScalar.div_ceil x y
+def core.num.U16.div_ceil (x y : U16) : RustM U16 := UScalar.div_ceil x y
 
 @[expose, rust_fun "core::num::{u32}::div_ceil"]
-def core.num.U32.div_ceil (x y : U32) : Result U32 := UScalar.div_ceil x y
+def core.num.U32.div_ceil (x y : U32) : RustM U32 := UScalar.div_ceil x y
 
 @[expose, rust_fun "core::num::{u64}::div_ceil"]
-def core.num.U64.div_ceil (x y : U64) : Result U64 := UScalar.div_ceil x y
+def core.num.U64.div_ceil (x y : U64) : RustM U64 := UScalar.div_ceil x y
 
 @[expose, rust_fun "core::num::{u128}::div_ceil"]
-def core.num.U128.div_ceil (x y : U128) : Result U128 := UScalar.div_ceil x y
+def core.num.U128.div_ceil (x y : U128) : RustM U128 := UScalar.div_ceil x y
 
 @[expose, rust_fun "core::num::{usize}::div_ceil"]
-def core.num.Usize.div_ceil (x y : Usize) : Result Usize := UScalar.div_ceil x y
+def core.num.Usize.div_ceil (x y : Usize) : RustM Usize := UScalar.div_ceil x y
 
 /-- `div_ceil` fails when the divisor is zero, where Rust panics (`UScalar.div_ceil.spec`
     shows it succeeds otherwise). -/

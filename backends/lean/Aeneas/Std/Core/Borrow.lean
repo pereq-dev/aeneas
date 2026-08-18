@@ -5,17 +5,17 @@ public section
 
 namespace Aeneas.Std
 
-open Result
+open RustM
 
 /-- [core::borrow::Borrow] (<https://doc.rust-lang.org/std/borrow/trait.Borrow.html>):
     `fn borrow(&self) -> &Borrowed`. -/
 @[rust_trait "core::borrow::Borrow"]
 structure core.borrow.Borrow (Self : Type _) (Borrowed : Type _) where
-  borrow : Self → Result Borrowed
+  borrow : Self → RustM Borrowed
 
 /-- Model of the blanket `impl<T: ?Sized> Borrow<T> for T`: the identity. -/
 @[expose, rust_fun "core::borrow::{core::borrow::Borrow<@T, @T>}::borrow"]
-def core.borrow.Borrow.Blanket.borrow {T : Type _} (x : T) : Result T := ok x
+def core.borrow.Borrow.Blanket.borrow {T : Type _} (x : T) : RustM T := ok x
 
 /-- `<T as core::borrow::Borrow<T>>::borrow`: returns its argument. -/
 @[step]

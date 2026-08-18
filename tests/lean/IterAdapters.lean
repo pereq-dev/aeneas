@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -30,7 +30,7 @@ namespace iter_adapters
 @[rust_fun "core::option::{core::option::Option<&'0 @T>}::copied"]
 axiom core.option.OptionShared0T.copied
   {T : Type _} (markerCopyInst : core.marker.Copy T) :
-  Option T → Result (Option T)
+  Option T → RustM (Option T)
 
 /-- Trait implementation: [core::slice::iter::{impl core::iter::traits::double_ended::DoubleEndedIterator<&'_ T> for core::slice::iter::Iter<'a, T>}]
     Source: '/rustc/library/core/src/slice/iter/macros.rs', lines 431:8-431:56; this code is generated from a macro invocation at: '/rustc/library/core/src/slice/iter.rs', lines 140:0-148:2
@@ -48,7 +48,7 @@ def
 /-- [iter_adapters::test_enumerate_slice]:
     Source: 'tests/src/iter_adapters.rs', lines 14:0-24:1
     Visibility: public -/
-def test_enumerate_slice : Result Unit := do
+def test_enumerate_slice : RustM Unit := do
   let s ←
     lift (Array.to_slice (Array.make 3#usize [ 10#u32, 20#u32, 30#u32 ]))
   let i ← core.slice.Slice.iter s
@@ -85,7 +85,7 @@ def test_enumerate_slice : Result Unit := do
 /-- [iter_adapters::test_enumerate_empty]:
     Source: 'tests/src/iter_adapters.rs', lines 28:0-32:1
     Visibility: public -/
-def test_enumerate_empty : Result Unit := do
+def test_enumerate_empty : RustM Unit := do
   let s ← lift (Array.to_slice (Std.Array.empty Std.U32))
   let i ← core.slice.Slice.iter s
   let it ←
@@ -103,7 +103,7 @@ def test_enumerate_empty : Result Unit := do
 /-- [iter_adapters::test_take_2]:
     Source: 'tests/src/iter_adapters.rs', lines 40:0-46:1
     Visibility: public -/
-def test_take_2 : Result Unit := do
+def test_take_2 : RustM Unit := do
   let s ←
     lift (Array.to_slice
       (Array.make 4#usize [ 10#u32, 20#u32, 30#u32, 40#u32 ]))
@@ -133,7 +133,7 @@ def test_take_2 : Result Unit := do
 /-- [iter_adapters::test_take_0]:
     Source: 'tests/src/iter_adapters.rs', lines 50:0-54:1
     Visibility: public -/
-def test_take_0 : Result Unit := do
+def test_take_0 : RustM Unit := do
   let s ←
     lift (Array.to_slice (Array.make 3#usize [ 10#u32, 20#u32, 30#u32 ]))
   let i ← core.slice.Slice.iter s
@@ -152,7 +152,7 @@ def test_take_0 : Result Unit := do
 /-- [iter_adapters::test_take_more_than_available]:
     Source: 'tests/src/iter_adapters.rs', lines 58:0-65:1
     Visibility: public -/
-def test_take_more_than_available : Result Unit := do
+def test_take_more_than_available : RustM Unit := do
   let s ← lift (Array.to_slice (Array.make 3#usize [ 1#u32, 2#u32, 3#u32 ]))
   let i ← core.slice.Slice.iter s
   let it ←
@@ -188,7 +188,7 @@ def test_take_more_than_available : Result Unit := do
 @[rust_loop_body]
 def test_range_u8_loop.body
   (iter : core.ops.range.Range Std.U8) (count : Std.U32) :
-  Result (ControlFlow ((core.ops.range.Range Std.U8) × Std.U32) Std.U32)
+  RustM (ControlFlow ((core.ops.range.Range Std.U8) × Std.U32) Std.U32)
   := do
   let (o, iter1) ←
     core.iter.range.IteratorRange.next core.iter.range.StepU8 iter
@@ -202,7 +202,7 @@ def test_range_u8_loop.body
     Visibility: public -/
 @[rust_loop]
 def test_range_u8_loop
-  (iter : core.ops.range.Range Std.U8) (count : Std.U32) : Result Std.U32 := do
+  (iter : core.ops.range.Range Std.U8) (count : Std.U32) : RustM Std.U32 := do
   loop
     (fun (iter1, count1) => test_range_u8_loop.body iter1 count1)
     (iter, count)
@@ -210,7 +210,7 @@ def test_range_u8_loop
 /-- [iter_adapters::test_range_u8]:
     Source: 'tests/src/iter_adapters.rs', lines 73:0-79:1
     Visibility: public -/
-def test_range_u8 : Result Unit := do
+def test_range_u8 : RustM Unit := do
   let count ← test_range_u8_loop { start := 0#u8, «end» := 5#u8 } 0#u32
   massert (count = 5#u32)
 
@@ -223,7 +223,7 @@ def test_range_u8 : Result Unit := do
 @[rust_loop_body]
 def test_range_u16_loop.body
   (iter : core.ops.range.Range Std.U16) (count : Std.U32) :
-  Result (ControlFlow ((core.ops.range.Range Std.U16) × Std.U32) Std.U32)
+  RustM (ControlFlow ((core.ops.range.Range Std.U16) × Std.U32) Std.U32)
   := do
   let (o, iter1) ←
     core.iter.range.IteratorRange.next core.iter.range.StepU16 iter
@@ -238,7 +238,7 @@ def test_range_u16_loop.body
 @[rust_loop]
 def test_range_u16_loop
   (iter : core.ops.range.Range Std.U16) (count : Std.U32) :
-  Result Std.U32
+  RustM Std.U32
   := do
   loop
     (fun (iter1, count1) => test_range_u16_loop.body iter1 count1)
@@ -247,7 +247,7 @@ def test_range_u16_loop
 /-- [iter_adapters::test_range_u16]:
     Source: 'tests/src/iter_adapters.rs', lines 83:0-89:1
     Visibility: public -/
-def test_range_u16 : Result Unit := do
+def test_range_u16 : RustM Unit := do
   let count ← test_range_u16_loop { start := 0#u16, «end» := 4#u16 } 0#u32
   massert (count = 4#u32)
 
@@ -260,7 +260,7 @@ def test_range_u16 : Result Unit := do
 @[rust_loop_body]
 def test_range_u32_loop.body
   (iter : core.ops.range.Range Std.U32) (count : Std.U32) :
-  Result (ControlFlow ((core.ops.range.Range Std.U32) × Std.U32) Std.U32)
+  RustM (ControlFlow ((core.ops.range.Range Std.U32) × Std.U32) Std.U32)
   := do
   let (o, iter1) ←
     core.iter.range.IteratorRange.next core.iter.range.StepU32 iter
@@ -275,7 +275,7 @@ def test_range_u32_loop.body
 @[rust_loop]
 def test_range_u32_loop
   (iter : core.ops.range.Range Std.U32) (count : Std.U32) :
-  Result Std.U32
+  RustM Std.U32
   := do
   loop
     (fun (iter1, count1) => test_range_u32_loop.body iter1 count1)
@@ -284,7 +284,7 @@ def test_range_u32_loop
 /-- [iter_adapters::test_range_u32]:
     Source: 'tests/src/iter_adapters.rs', lines 93:0-99:1
     Visibility: public -/
-def test_range_u32 : Result Unit := do
+def test_range_u32 : RustM Unit := do
   let count ← test_range_u32_loop { start := 0#u32, «end» := 3#u32 } 0#u32
   massert (count = 3#u32)
 
@@ -297,7 +297,7 @@ def test_range_u32 : Result Unit := do
 @[rust_loop_body]
 def test_range_u64_loop.body
   (iter : core.ops.range.Range Std.U64) (count : Std.U64) :
-  Result (ControlFlow ((core.ops.range.Range Std.U64) × Std.U64) Std.U64)
+  RustM (ControlFlow ((core.ops.range.Range Std.U64) × Std.U64) Std.U64)
   := do
   let (o, iter1) ←
     core.iter.range.IteratorRange.next core.iter.range.StepU64 iter
@@ -312,7 +312,7 @@ def test_range_u64_loop.body
 @[rust_loop]
 def test_range_u64_loop
   (iter : core.ops.range.Range Std.U64) (count : Std.U64) :
-  Result Std.U64
+  RustM Std.U64
   := do
   loop
     (fun (iter1, count1) => test_range_u64_loop.body iter1 count1)
@@ -321,7 +321,7 @@ def test_range_u64_loop
 /-- [iter_adapters::test_range_u64]:
     Source: 'tests/src/iter_adapters.rs', lines 103:0-109:1
     Visibility: public -/
-def test_range_u64 : Result Unit := do
+def test_range_u64 : RustM Unit := do
   let count ← test_range_u64_loop { start := 0#u64, «end» := 4#u64 } 0#u64
   massert (count = 4#u64)
 
@@ -334,7 +334,7 @@ def test_range_u64 : Result Unit := do
 @[rust_loop_body]
 def test_range_usize_loop.body
   (iter : core.ops.range.Range Std.Usize) (count : Std.Usize) :
-  Result (ControlFlow ((core.ops.range.Range Std.Usize) × Std.Usize)
+  RustM (ControlFlow ((core.ops.range.Range Std.Usize) × Std.Usize)
     Std.Usize)
   := do
   let (o, iter1) ←
@@ -350,7 +350,7 @@ def test_range_usize_loop.body
 @[rust_loop]
 def test_range_usize_loop
   (iter : core.ops.range.Range Std.Usize) (count : Std.Usize) :
-  Result Std.Usize
+  RustM Std.Usize
   := do
   loop
     (fun (iter1, count1) => test_range_usize_loop.body iter1 count1)
@@ -359,7 +359,7 @@ def test_range_usize_loop
 /-- [iter_adapters::test_range_usize]:
     Source: 'tests/src/iter_adapters.rs', lines 113:0-119:1
     Visibility: public -/
-def test_range_usize : Result Unit := do
+def test_range_usize : RustM Unit := do
   let count ←
     test_range_usize_loop { start := 0#usize, «end» := 5#usize } 0#usize
   massert (count = 5#usize)
@@ -373,7 +373,7 @@ def test_range_usize : Result Unit := do
 @[rust_loop_body]
 def test_range_empty_loop.body
   (iter : core.ops.range.Range Std.U8) (count : Std.U32) :
-  Result (ControlFlow ((core.ops.range.Range Std.U8) × Std.U32) Std.U32)
+  RustM (ControlFlow ((core.ops.range.Range Std.U8) × Std.U32) Std.U32)
   := do
   let (o, iter1) ←
     core.iter.range.IteratorRange.next core.iter.range.StepU8 iter
@@ -387,7 +387,7 @@ def test_range_empty_loop.body
     Visibility: public -/
 @[rust_loop]
 def test_range_empty_loop
-  (iter : core.ops.range.Range Std.U8) (count : Std.U32) : Result Std.U32 := do
+  (iter : core.ops.range.Range Std.U8) (count : Std.U32) : RustM Std.U32 := do
   loop
     (fun (iter1, count1) => test_range_empty_loop.body iter1 count1)
     (iter, count)
@@ -395,7 +395,7 @@ def test_range_empty_loop
 /-- [iter_adapters::test_range_empty]:
     Source: 'tests/src/iter_adapters.rs', lines 123:0-129:1
     Visibility: public -/
-def test_range_empty : Result Unit := do
+def test_range_empty : RustM Unit := do
   let count ← test_range_empty_loop { start := 5#u8, «end» := 5#u8 } 0#u32
   massert (count = 0#u32)
 
@@ -405,7 +405,7 @@ def test_range_empty : Result Unit := do
 /-- [iter_adapters::test_array_into_iter]:
     Source: 'tests/src/iter_adapters.rs', lines 137:0-144:1
     Visibility: public -/
-def test_array_into_iter : Result Unit := do
+def test_array_into_iter : RustM Unit := do
   let s ←
     lift (Array.to_slice (Array.make 3#usize [ 10#u32, 20#u32, 30#u32 ]))
   let it ← core.slice.Slice.iter s
@@ -428,7 +428,7 @@ def test_array_into_iter : Result Unit := do
 /-- [iter_adapters::test_slice_into_iter]:
     Source: 'tests/src/iter_adapters.rs', lines 148:0-157:1
     Visibility: public -/
-def test_slice_into_iter : Result Unit := do
+def test_slice_into_iter : RustM Unit := do
   let s ←
     lift (Array.to_slice (Array.make 4#usize [ 1#u32, 2#u32, 3#u32, 4#u32 ]))
   let it ← core.slice.Slice.iter s
@@ -454,7 +454,7 @@ def test_slice_into_iter : Result Unit := do
 /-- [iter_adapters::test_enumerate_step_by]:
     Source: 'tests/src/iter_adapters.rs', lines 165:0-172:1
     Visibility: public -/
-def test_enumerate_step_by : Result Unit := do
+def test_enumerate_step_by : RustM Unit := do
   let s ←
     lift (Array.to_slice
       (Array.make 6#usize [ 10#u32, 20#u32, 30#u32, 40#u32, 50#u32, 60#u32 ]))
@@ -488,7 +488,7 @@ def test_enumerate_step_by : Result Unit := do
 /-- [iter_adapters::test_enumerate_take]:
     Source: 'tests/src/iter_adapters.rs', lines 176:0-184:1
     Visibility: public -/
-def test_enumerate_take : Result Unit := do
+def test_enumerate_take : RustM Unit := do
   let s ←
     lift (Array.to_slice
       (Array.make 5#usize [ 10#u32, 20#u32, 30#u32, 40#u32, 50#u32 ]))
@@ -527,7 +527,7 @@ def test_enumerate_take : Result Unit := do
 /-- [iter_adapters::test_take_exhausted_then_next]:
     Source: 'tests/src/iter_adapters.rs', lines 188:0-197:1
     Visibility: public -/
-def test_take_exhausted_then_next : Result Unit := do
+def test_take_exhausted_then_next : RustM Unit := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ 42#u32 ]))
   let i ← core.slice.Slice.iter s
   let it ←
@@ -555,7 +555,7 @@ def test_take_exhausted_then_next : Result Unit := do
 /-- [iter_adapters::test_range_single_element]:
     Source: 'tests/src/iter_adapters.rs', lines 206:0-210:1
     Visibility: public -/
-def test_range_single_element : Result Unit := do
+def test_range_single_element : RustM Unit := do
   let (o, it) ←
     core.iter.range.IteratorRange.next core.iter.range.StepU8
       { start := 0#u8, «end» := 1#u8 }
@@ -571,7 +571,7 @@ def test_range_single_element : Result Unit := do
 /-- [iter_adapters::test_range_u8_near_max]:
     Source: 'tests/src/iter_adapters.rs', lines 214:0-218:1
     Visibility: public -/
-def test_range_u8_near_max : Result Unit := do
+def test_range_u8_near_max : RustM Unit := do
   let (o, it) ←
     core.iter.range.IteratorRange.next core.iter.range.StepU8
       { start := 254#u8, «end» := 255#u8 }
@@ -587,7 +587,7 @@ def test_range_u8_near_max : Result Unit := do
 /-- [iter_adapters::test_range_u8_start_gt_end]:
     Source: 'tests/src/iter_adapters.rs', lines 222:0-225:1
     Visibility: public -/
-def test_range_u8_start_gt_end : Result Unit := do
+def test_range_u8_start_gt_end : RustM Unit := do
   let (o, _) ←
     core.iter.range.IteratorRange.next core.iter.range.StepU8
       { start := 10#u8, «end» := 5#u8 }
@@ -600,7 +600,7 @@ def test_range_u8_start_gt_end : Result Unit := do
 /-- [iter_adapters::test_range_u8_start_eq_end]:
     Source: 'tests/src/iter_adapters.rs', lines 229:0-232:1
     Visibility: public -/
-def test_range_u8_start_eq_end : Result Unit := do
+def test_range_u8_start_eq_end : RustM Unit := do
   let (o, _) ←
     core.iter.range.IteratorRange.next core.iter.range.StepU8
       { start := 5#u8, «end» := 5#u8 }
@@ -613,7 +613,7 @@ def test_range_u8_start_eq_end : Result Unit := do
 /-- [iter_adapters::test_range_u16_boundary]:
     Source: 'tests/src/iter_adapters.rs', lines 236:0-242:1
     Visibility: public -/
-def test_range_u16_boundary : Result Unit := do
+def test_range_u16_boundary : RustM Unit := do
   let (o, it) ←
     core.iter.range.IteratorRange.next core.iter.range.StepU16
       { start := 0#u16, «end» := 3#u16 }
@@ -638,7 +638,7 @@ def test_range_u16_boundary : Result Unit := do
 /-- [iter_adapters::test_range_u32_boundary]:
     Source: 'tests/src/iter_adapters.rs', lines 246:0-251:1
     Visibility: public -/
-def test_range_u32_boundary : Result Unit := do
+def test_range_u32_boundary : RustM Unit := do
   let (o, it) ←
     core.iter.range.IteratorRange.next core.iter.range.StepU32
       { start := 0#u32, «end» := 2#u32 }
@@ -659,7 +659,7 @@ def test_range_u32_boundary : Result Unit := do
 /-- [iter_adapters::test_range_u64_boundary]:
     Source: 'tests/src/iter_adapters.rs', lines 255:0-261:1
     Visibility: public -/
-def test_range_u64_boundary : Result Unit := do
+def test_range_u64_boundary : RustM Unit := do
   let (o, it) ←
     core.iter.range.IteratorRange.next core.iter.range.StepU64
       { start := 100#u64, «end» := 103#u64 }
@@ -684,7 +684,7 @@ def test_range_u64_boundary : Result Unit := do
 /-- [iter_adapters::test_range_usize_start_gt_end]:
     Source: 'tests/src/iter_adapters.rs', lines 265:0-268:1
     Visibility: public -/
-def test_range_usize_start_gt_end : Result Unit := do
+def test_range_usize_start_gt_end : RustM Unit := do
   let (o, _) ←
     core.iter.range.IteratorRange.next core.iter.range.StepUsize
       { start := 10#usize, «end» := 5#usize }
@@ -697,7 +697,7 @@ def test_range_usize_start_gt_end : Result Unit := do
 /-- [iter_adapters::test_step_by_larger_than_range]:
     Source: 'tests/src/iter_adapters.rs', lines 272:0-276:1
     Visibility: public -/
-def test_step_by_larger_than_range : Result Unit := do
+def test_step_by_larger_than_range : RustM Unit := do
   let it ←
     core.iter.traits.iterator.Iterator.step_by.trait_default
       (core.iter.traits.iterator.IteratorRange core.iter.range.StepU8)
@@ -719,7 +719,7 @@ def test_step_by_larger_than_range : Result Unit := do
 /-- [iter_adapters::test_step_by_exact_range]:
     Source: 'tests/src/iter_adapters.rs', lines 280:0-284:1
     Visibility: public -/
-def test_step_by_exact_range : Result Unit := do
+def test_step_by_exact_range : RustM Unit := do
   let it ←
     core.iter.traits.iterator.Iterator.step_by.trait_default
       (core.iter.traits.iterator.IteratorRange core.iter.range.StepU8)
@@ -741,7 +741,7 @@ def test_step_by_exact_range : Result Unit := do
 /-- [iter_adapters::test_step_by_one]:
     Source: 'tests/src/iter_adapters.rs', lines 288:0-295:1
     Visibility: public -/
-def test_step_by_one : Result Unit := do
+def test_step_by_one : RustM Unit := do
   let it ←
     core.iter.traits.iterator.Iterator.step_by.trait_default
       (core.iter.traits.iterator.IteratorRange core.iter.range.StepU8)
@@ -778,7 +778,7 @@ def test_step_by_one : Result Unit := do
 /-- [iter_adapters::test_step_by_empty]:
     Source: 'tests/src/iter_adapters.rs', lines 299:0-302:1
     Visibility: public -/
-def test_step_by_empty : Result Unit := do
+def test_step_by_empty : RustM Unit := do
   let it ←
     core.iter.traits.iterator.Iterator.step_by.trait_default
       (core.iter.traits.iterator.IteratorRange core.iter.range.StepU8)
@@ -795,7 +795,7 @@ def test_step_by_empty : Result Unit := do
 /-- [iter_adapters::test_step_by_odd_range]:
     Source: 'tests/src/iter_adapters.rs', lines 306:0-312:1
     Visibility: public -/
-def test_step_by_odd_range : Result Unit := do
+def test_step_by_odd_range : RustM Unit := do
   let it ←
     core.iter.traits.iterator.Iterator.step_by.trait_default
       (core.iter.traits.iterator.IteratorRange core.iter.range.StepU8)
@@ -827,7 +827,7 @@ def test_step_by_odd_range : Result Unit := do
 /-- [iter_adapters::test_step_by_u8_near_max]:
     Source: 'tests/src/iter_adapters.rs', lines 316:0-322:1
     Visibility: public -/
-def test_step_by_u8_near_max : Result Unit := do
+def test_step_by_u8_near_max : RustM Unit := do
   let it ←
     core.iter.traits.iterator.Iterator.step_by.trait_default
       (core.iter.traits.iterator.IteratorRange core.iter.range.StepU8)
@@ -859,7 +859,7 @@ def test_step_by_u8_near_max : Result Unit := do
 /-- [iter_adapters::test_range_inclusive_basic]:
     Source: 'tests/src/iter_adapters.rs', lines 330:0-336:1
     Visibility: public -/
-def test_range_inclusive_basic : Result Unit := do
+def test_range_inclusive_basic : RustM Unit := do
   let it ← core.ops.range.RangeInclusive.new 1#usize 3#usize
   let (o, it1) ←
     core.ops.range.RangeInclusive.Insts.CoreIterTraitsIteratorIterator.next
@@ -888,7 +888,7 @@ def test_range_inclusive_basic : Result Unit := do
 /-- [iter_adapters::test_range_inclusive_singleton]:
     Source: 'tests/src/iter_adapters.rs', lines 340:0-344:1
     Visibility: public -/
-def test_range_inclusive_singleton : Result Unit := do
+def test_range_inclusive_singleton : RustM Unit := do
   let it ← core.ops.range.RangeInclusive.new 7#usize 7#usize
   let (o, it1) ←
     core.ops.range.RangeInclusive.Insts.CoreIterTraitsIteratorIterator.next
@@ -907,7 +907,7 @@ def test_range_inclusive_singleton : Result Unit := do
 /-- [iter_adapters::test_range_inclusive_empty]:
     Source: 'tests/src/iter_adapters.rs', lines 348:0-351:1
     Visibility: public -/
-def test_range_inclusive_empty : Result Unit := do
+def test_range_inclusive_empty : RustM Unit := do
   let it ← core.ops.range.RangeInclusive.new 5#usize 3#usize
   let (o, _) ←
     core.ops.range.RangeInclusive.Insts.CoreIterTraitsIteratorIterator.next
@@ -928,7 +928,7 @@ def test_take_while_stops_at_first_false.closure := Unit
 def
   test_take_while_stops_at_first_false.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared0U32Bool.call_mut
   (c : test_take_while_stops_at_first_false.closure) (tupled_args : Std.U32) :
-  Result (Bool × test_take_while_stops_at_first_false.closure)
+  RustM (Bool × test_take_while_stops_at_first_false.closure)
   := do
   ok (tupled_args < 10#u32, ())
 
@@ -937,7 +937,7 @@ def
 def
   test_take_while_stops_at_first_false.closure.Insts.CoreOpsFunctionFnOnceTupleShared1Shared0U32Bool.call_once
   (c : test_take_while_stops_at_first_false.closure) (i : Std.U32) :
-  Result Bool
+  RustM Bool
   := do
   let (b, _) ←
     test_take_while_stops_at_first_false.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared0U32Bool.call_mut
@@ -971,7 +971,7 @@ def
 /-- [iter_adapters::test_take_while_stops_at_first_false]:
     Source: 'tests/src/iter_adapters.rs', lines 359:0-365:1
     Visibility: public -/
-def test_take_while_stops_at_first_false : Result Unit := do
+def test_take_while_stops_at_first_false : RustM Unit := do
   let s ←
     lift (Array.to_slice (Array.make 4#usize [ 1#u32, 2#u32, 30#u32, 4#u32 ]))
   let i ← core.slice.Slice.iter s
@@ -1015,7 +1015,7 @@ def test_take_while_latches.closure := Unit
 def
   test_take_while_latches.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared0U32Bool.call_mut
   (c : test_take_while_latches.closure) (tupled_args : Std.U32) :
-  Result (Bool × test_take_while_latches.closure)
+  RustM (Bool × test_take_while_latches.closure)
   := do
   ok (tupled_args < 10#u32, ())
 
@@ -1023,7 +1023,7 @@ def
     Source: 'tests/src/iter_adapters.rs', lines 372:37-372:49 -/
 def
   test_take_while_latches.closure.Insts.CoreOpsFunctionFnOnceTupleShared1Shared0U32Bool.call_once
-  (c : test_take_while_latches.closure) (i : Std.U32) : Result Bool := do
+  (c : test_take_while_latches.closure) (i : Std.U32) : RustM Bool := do
   let (b, _) ←
     test_take_while_latches.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared0U32Bool.call_mut
       () i
@@ -1054,7 +1054,7 @@ def
 /-- [iter_adapters::test_take_while_latches]:
     Source: 'tests/src/iter_adapters.rs', lines 370:0-375:1
     Visibility: public -/
-def test_take_while_latches : Result Unit := do
+def test_take_while_latches : RustM Unit := do
   let s ← lift (Array.to_slice (Array.make 3#usize [ 30#u32, 1#u32, 2#u32 ]))
   let i ← core.slice.Slice.iter s
   let it ←
@@ -1090,7 +1090,7 @@ def test_take_while_all_pass.closure := Unit
 def
   test_take_while_all_pass.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared0U32Bool.call_mut
   (c : test_take_while_all_pass.closure) (tupled_args : Std.U32) :
-  Result (Bool × test_take_while_all_pass.closure)
+  RustM (Bool × test_take_while_all_pass.closure)
   := do
   ok (tupled_args < 10#u32, ())
 
@@ -1098,7 +1098,7 @@ def
     Source: 'tests/src/iter_adapters.rs', lines 381:37-381:49 -/
 def
   test_take_while_all_pass.closure.Insts.CoreOpsFunctionFnOnceTupleShared1Shared0U32Bool.call_once
-  (c : test_take_while_all_pass.closure) (i : Std.U32) : Result Bool := do
+  (c : test_take_while_all_pass.closure) (i : Std.U32) : RustM Bool := do
   let (b, _) ←
     test_take_while_all_pass.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared0U32Bool.call_mut
       () i
@@ -1129,7 +1129,7 @@ def
 /-- [iter_adapters::test_take_while_all_pass]:
     Source: 'tests/src/iter_adapters.rs', lines 379:0-386:1
     Visibility: public -/
-def test_take_while_all_pass : Result Unit := do
+def test_take_while_all_pass : RustM Unit := do
   let s ← lift (Array.to_slice (Array.make 3#usize [ 1#u32, 2#u32, 3#u32 ]))
   let i ← core.slice.Slice.iter s
   let it ←
@@ -1179,7 +1179,7 @@ def test_take_while_empty.closure := Unit
 def
   test_take_while_empty.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared0U32Bool.call_mut
   (c : test_take_while_empty.closure) (tupled_args : Std.U32) :
-  Result (Bool × test_take_while_empty.closure)
+  RustM (Bool × test_take_while_empty.closure)
   := do
   ok (tupled_args < 10#u32, ())
 
@@ -1187,7 +1187,7 @@ def
     Source: 'tests/src/iter_adapters.rs', lines 391:37-391:49 -/
 def
   test_take_while_empty.closure.Insts.CoreOpsFunctionFnOnceTupleShared1Shared0U32Bool.call_once
-  (c : test_take_while_empty.closure) (i : Std.U32) : Result Bool := do
+  (c : test_take_while_empty.closure) (i : Std.U32) : RustM Bool := do
   let (b, _) ←
     test_take_while_empty.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared0U32Bool.call_mut
       () i
@@ -1218,7 +1218,7 @@ def
 /-- [iter_adapters::test_take_while_empty]:
     Source: 'tests/src/iter_adapters.rs', lines 389:0-393:1
     Visibility: public -/
-def test_take_while_empty : Result Unit := do
+def test_take_while_empty : RustM Unit := do
   let s ← lift (Array.to_slice (Std.Array.empty Std.U32))
   let i ← core.slice.Slice.iter s
   let it ←
@@ -1247,7 +1247,7 @@ def take_while_lt_ten.closure := Unit
 def
   take_while_lt_ten.closure.Insts.CoreOpsFunctionFnMutTupleShared2Shared1U32Bool.call_mut
   (c : take_while_lt_ten.closure) (tupled_args : Std.U32) :
-  Result (Bool × take_while_lt_ten.closure)
+  RustM (Bool × take_while_lt_ten.closure)
   := do
   ok (tupled_args < 10#u32, ())
 
@@ -1255,7 +1255,7 @@ def
     Source: 'tests/src/iter_adapters.rs', lines 397:37-397:49 -/
 def
   take_while_lt_ten.closure.Insts.CoreOpsFunctionFnOnceTupleShared2Shared1U32Bool.call_once
-  (c : take_while_lt_ten.closure) (i : Std.U32) : Result Bool := do
+  (c : take_while_lt_ten.closure) (i : Std.U32) : RustM Bool := do
   let (b, _) ←
     take_while_lt_ten.closure.Insts.CoreOpsFunctionFnMutTupleShared2Shared1U32Bool.call_mut
       () i
@@ -1286,7 +1286,7 @@ def
 /-- [iter_adapters::take_while_lt_ten]:
     Source: 'tests/src/iter_adapters.rs', lines 396:0-399:1
     Visibility: public -/
-def take_while_lt_ten (v : Slice Std.U32) : Result (Option Std.U32) := do
+def take_while_lt_ten (v : Slice Std.U32) : RustM (Option Std.U32) := do
   let i ← core.slice.Slice.iter v
   let it ←
     core.iter.traits.iterator.Iterator.take_while.trait_default
@@ -1310,7 +1310,7 @@ def take_while_twice.closure := Unit
 def
   take_while_twice.closure.Insts.CoreOpsFunctionFnMutTupleShared2Shared1U32Bool.call_mut
   (c : take_while_twice.closure) (tupled_args : Std.U32) :
-  Result (Bool × take_while_twice.closure)
+  RustM (Bool × take_while_twice.closure)
   := do
   ok (tupled_args < 10#u32, ())
 
@@ -1318,7 +1318,7 @@ def
     Source: 'tests/src/iter_adapters.rs', lines 403:37-403:49 -/
 def
   take_while_twice.closure.Insts.CoreOpsFunctionFnOnceTupleShared2Shared1U32Bool.call_once
-  (c : take_while_twice.closure) (i : Std.U32) : Result Bool := do
+  (c : take_while_twice.closure) (i : Std.U32) : RustM Bool := do
   let (b, _) ←
     take_while_twice.closure.Insts.CoreOpsFunctionFnMutTupleShared2Shared1U32Bool.call_mut
       () i
@@ -1350,7 +1350,7 @@ def
     Source: 'tests/src/iter_adapters.rs', lines 402:0-407:1
     Visibility: public -/
 def take_while_twice
-  (v : Slice Std.U32) : Result ((Option Std.U32) × (Option Std.U32)) := do
+  (v : Slice Std.U32) : RustM ((Option Std.U32) × (Option Std.U32)) := do
   let i ← core.slice.Slice.iter v
   let it ←
     core.iter.traits.iterator.Iterator.take_while.trait_default
@@ -1374,7 +1374,7 @@ def take_while_twice
 /-- [iter_adapters::test_rev_slice]:
     Source: 'tests/src/iter_adapters.rs', lines 415:0-422:1
     Visibility: public -/
-def test_rev_slice : Result Unit := do
+def test_rev_slice : RustM Unit := do
   let s ← lift (Array.to_slice (Array.make 3#usize [ 1#u32, 2#u32, 3#u32 ]))
   let i ← core.slice.Slice.iter s
   let it ←
@@ -1413,7 +1413,7 @@ def test_rev_slice : Result Unit := do
 /-- [iter_adapters::test_rev_empty_slice]:
     Source: 'tests/src/iter_adapters.rs', lines 425:0-429:1
     Visibility: public -/
-def test_rev_empty_slice : Result Unit := do
+def test_rev_empty_slice : RustM Unit := do
   let s ← lift (Array.to_slice (Std.Array.empty Std.U32))
   let i ← core.slice.Slice.iter s
   let it ←

@@ -3,7 +3,7 @@ public import Aeneas
 public import ArrayIterMut.ArrayIterMut
 public section
 
-open Aeneas Aeneas.Std Result core.slice.iter
+open Aeneas Aeneas.Std RustM core.slice.iter
 
 /-! Proofs for the `IntoIterator for &mut [T; N]` and `IterMut::next` examples. -/
 

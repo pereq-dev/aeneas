@@ -3,7 +3,7 @@ import Aeneas.Std.Scalar
 import Aeneas.Std.Array
 import Aeneas.Tactic.Step
 
-open Aeneas Aeneas.Std Result Std.Do
+open Aeneas Aeneas.Std RustM Std.Do
 /- TODO: `mvcgen` is deprecated in favor of `vcgen`, but `vcgen` cannot determine the program
    type of these goals yet (Lean v4.36.0-rc2). -/
 set_option linter.deprecated.syntax false

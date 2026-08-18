@@ -3,7 +3,7 @@ public import Aeneas
 public import Results.Results
 public section
 
-open Aeneas Aeneas.Std Result
+open Aeneas Aeneas.Std RustM
 
 /-! Proofs for the `Result::map` examples. -/
 

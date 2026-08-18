@@ -2,7 +2,7 @@ module
 import Aeneas.Std.Core.CoreResult
 import Aeneas.Tactic.Step
 
-open Aeneas Aeneas.Std Result
+open Aeneas Aeneas.Std RustM
 
 namespace higher_order_result
 
@@ -13,12 +13,12 @@ namespace higher_order_result
 @[reducible] def incr.closure := Unit
 
 @[step_simps]
-def incr.closure.call_once (_ : incr.closure) (x : U32) : Result U32 := x + 1#u32
+def incr.closure.call_once (_ : incr.closure) (x : U32) : RustM U32 := x + 1#u32
 
 @[reducible] def incr.closure.FnOnceInst :
   core.ops.function.FnOnce incr.closure U32 U32 := { call_once := incr.closure.call_once }
 
-def result_map (r : core.result.Result U32 Bool) : Result (core.result.Result U32 Bool) :=
+def result_map (r : core.result.Result U32 Bool) : RustM (core.result.Result U32 Bool) :=
   core.result.Result.map incr.closure.FnOnceInst r ()
 
 /- On a constructor, `step` picks `map.spec_Ok` / `map.spec_Err`; `+inferPost` infers the

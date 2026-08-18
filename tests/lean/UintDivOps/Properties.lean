@@ -3,7 +3,7 @@ public import Aeneas
 public import UintDivOps.UintDivOps
 public section
 
-open Aeneas Aeneas.Std Result
+open Aeneas Aeneas.Std RustM
 
 /-! Proofs about the extracted `tests/src/uint-div-ops.rs`, using the specification theorems of the
 model of `div_ceil` (one `@[step]` theorem per unsigned width) through `step`. -/

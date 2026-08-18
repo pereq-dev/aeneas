@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -37,7 +37,7 @@ inductive AlertLevel where
     Source: 'tests/src/discriminant.rs', lines 6:9-6:18
     Visibility: public -/
 def AlertLevel.Insts.CoreCmpPartialEqAlertLevel.eq
-  (self : AlertLevel) (other : AlertLevel) : Result Bool := do
+  (self : AlertLevel) (other : AlertLevel) : RustM Bool := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
@@ -69,7 +69,7 @@ inductive AlertLevelU8 where
     Source: 'tests/src/discriminant.rs', lines 12:9-12:18
     Visibility: public -/
 def AlertLevelU8.Insts.CoreCmpPartialEqAlertLevelU8.eq
-  (self : AlertLevelU8) (other : AlertLevelU8) : Result Bool := do
+  (self : AlertLevelU8) (other : AlertLevelU8) : RustM Bool := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)

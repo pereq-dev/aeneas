@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -28,7 +28,7 @@ def add_two_loop.body
   (iter : core.slice.iter.IterMut Std.I32)
   (back : core.slice.iter.IterMut Std.I32 → core.slice.iter.IterMut Std.I32)
   :
-  Result (ControlFlow ((core.slice.iter.IterMut Std.I32) ×
+  RustM (ControlFlow ((core.slice.iter.IterMut Std.I32) ×
     (core.slice.iter.IterMut Std.I32 → core.slice.iter.IterMut Std.I32))
     (core.slice.iter.IterMut Std.I32))
   := do
@@ -49,7 +49,7 @@ def add_two_loop
   (iter : core.slice.iter.IterMut Std.I32)
   (back : core.slice.iter.IterMut Std.I32 → core.slice.iter.IterMut Std.I32)
   :
-  Result (core.slice.iter.IterMut Std.I32)
+  RustM (core.slice.iter.IterMut Std.I32)
   := do
   loop
     (fun (iter1, back1) => add_two_loop.body iter1 back1)
@@ -59,7 +59,7 @@ def add_two_loop
     Source: 'tests/src/array-iter-mut.rs', lines 10:0-14:1
     Visibility: public -/
 def add_two
-  {N : Std.Usize} (x : Array Std.I32 N) : Result (Array Std.I32 N) := do
+  {N : Std.Usize} (x : Array Std.I32 N) : RustM (Array Std.I32 N) := do
   let (iter, into_iter_back) ←
     MutAArray.Insts.CoreIterTraitsCollectIntoIteratorMutATIterMut.into_iter x
   let back ← add_two_loop iter (fun im => im)
@@ -68,7 +68,7 @@ def add_two
 /-- [array_iter_mut::test_add_two]:
     Source: 'tests/src/array-iter-mut.rs', lines 17:0-21:1
     Visibility: public -/
-def test_add_two : Result Unit := do
+def test_add_two : RustM Unit := do
   let x ← add_two (Array.make 3#usize [ 1#i32, 2#i32, 4#i32 ])
   let b ←
     core.array.equality.PartialEqArray.eq core.cmp.PartialEqI32 x
@@ -86,7 +86,7 @@ def add_k_loop.body
   (k : Std.I32) (iter : core.slice.iter.IterMut Std.I32)
   (back : core.slice.iter.IterMut Std.I32 → core.slice.iter.IterMut Std.I32)
   :
-  Result (ControlFlow ((core.slice.iter.IterMut Std.I32) ×
+  RustM (ControlFlow ((core.slice.iter.IterMut Std.I32) ×
     (core.slice.iter.IterMut Std.I32 → core.slice.iter.IterMut Std.I32))
     (core.slice.iter.IterMut Std.I32))
   := do
@@ -107,7 +107,7 @@ def add_k_loop
   (iter : core.slice.iter.IterMut Std.I32)
   (back : core.slice.iter.IterMut Std.I32 → core.slice.iter.IterMut Std.I32)
   (k : Std.I32) :
-  Result (core.slice.iter.IterMut Std.I32)
+  RustM (core.slice.iter.IterMut Std.I32)
   := do
   loop
     (fun (iter1, back1) => add_k_loop.body k iter1 back1)
@@ -118,7 +118,7 @@ def add_k_loop
     Visibility: public -/
 def add_k
   {N : Std.Usize} (x : Array Std.I32 N) (k : Std.I32) :
-  Result (Array Std.I32 N)
+  RustM (Array Std.I32 N)
   := do
   let (iter, into_iter_back) ←
     MutAArray.Insts.CoreIterTraitsCollectIntoIteratorMutATIterMut.into_iter x
@@ -128,7 +128,7 @@ def add_k
 /-- [array_iter_mut::test_add_k]:
     Source: 'tests/src/array-iter-mut.rs', lines 31:0-35:1
     Visibility: public -/
-def test_add_k : Result Unit := do
+def test_add_k : RustM Unit := do
   let x ← add_k (Array.make 3#usize [ 1#i32, 2#i32, 4#i32 ]) 5#i32
   let b ←
     core.array.equality.PartialEqArray.eq core.cmp.PartialEqI32 x
@@ -146,7 +146,7 @@ def cap_loop.body
   (m : Std.I32) (iter : core.slice.iter.IterMut Std.I32)
   (back : core.slice.iter.IterMut Std.I32 → core.slice.iter.IterMut Std.I32)
   :
-  Result (ControlFlow ((core.slice.iter.IterMut Std.I32) ×
+  RustM (ControlFlow ((core.slice.iter.IterMut Std.I32) ×
     (core.slice.iter.IterMut Std.I32 → core.slice.iter.IterMut Std.I32))
     (core.slice.iter.IterMut Std.I32))
   := do
@@ -169,7 +169,7 @@ def cap_loop
   (iter : core.slice.iter.IterMut Std.I32)
   (back : core.slice.iter.IterMut Std.I32 → core.slice.iter.IterMut Std.I32)
   (m : Std.I32) :
-  Result (core.slice.iter.IterMut Std.I32)
+  RustM (core.slice.iter.IterMut Std.I32)
   := do
   loop
     (fun (iter1, back1) => cap_loop.body m iter1 back1)
@@ -180,7 +180,7 @@ def cap_loop
     Visibility: public -/
 def cap
   {N : Std.Usize} (x : Array Std.I32 N) (m : Std.I32) :
-  Result (Array Std.I32 N)
+  RustM (Array Std.I32 N)
   := do
   let (iter, into_iter_back) ←
     MutAArray.Insts.CoreIterTraitsCollectIntoIteratorMutATIterMut.into_iter x
@@ -190,7 +190,7 @@ def cap
 /-- [array_iter_mut::test_cap]:
     Source: 'tests/src/array-iter-mut.rs', lines 47:0-51:1
     Visibility: public -/
-def test_cap : Result Unit := do
+def test_cap : RustM Unit := do
   let x ← cap (Array.make 3#usize [ 1#i32, 5#i32, 9#i32 ]) 4#i32
   let b ←
     core.array.equality.PartialEqArray.eq core.cmp.PartialEqI32 x

@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -28,7 +28,7 @@ def doubled.closure := Unit
 /-- [results::doubled::{impl core::ops::function::FnOnce<(i32,), i32> for results::doubled::{closure}}::call_once]:
     Source: 'tests/src/results.rs', lines 11:18-11:27 -/
 def doubled.closure.Insts.CoreOpsFunctionFnOnceTupleI32I32.call_once
-  (c : doubled.closure) (tupled_args : Std.I32) : Result Std.I32 := do
+  (c : doubled.closure) (tupled_args : Std.I32) : RustM Std.I32 := do
   tupled_args * 2#i32
 
 /-- Trait implementation: [results::doubled::{impl core::ops::function::FnOnce<(i32,), i32> for results::doubled::{closure}}]
@@ -43,7 +43,7 @@ def doubled.closure.Insts.CoreOpsFunctionFnOnceTupleI32I32 :
     Source: 'tests/src/results.rs', lines 10:0-15:1
     Visibility: public -/
 def doubled
-  (num : core.result.Result Std.I32 Unit) : Result (Option Std.I32) := do
+  (num : core.result.Result Std.I32 Unit) : RustM (Option Std.I32) := do
   let r ←
     core.result.Result.map
       doubled.closure.Insts.CoreOpsFunctionFnOnceTupleI32I32 num ()
@@ -54,7 +54,7 @@ def doubled
 /-- [results::test_doubled]:
     Source: 'tests/src/results.rs', lines 18:0-24:1
     Visibility: public -/
-def test_doubled : Result Unit := do
+def test_doubled : RustM Unit := do
   let o ← doubled (core.result.Result.Ok 1#i32)
   let b ←
     match o with
@@ -104,7 +104,7 @@ def scale.closure := Std.U32
 /-- [results::scale::{impl core::ops::function::FnOnce<(u32,), u32> for results::scale::{closure}}::call_once]:
     Source: 'tests/src/results.rs', lines 28:10-28:24 -/
 def scale.closure.Insts.CoreOpsFunctionFnOnceTupleU32U32.call_once
-  (c : scale.closure) (tupled_args : Std.U32) : Result Std.U32 := do
+  (c : scale.closure) (tupled_args : Std.U32) : RustM Std.U32 := do
   tupled_args * c
 
 /-- Trait implementation: [results::scale::{impl core::ops::function::FnOnce<(u32,), u32> for results::scale::{closure}}]
@@ -120,7 +120,7 @@ def scale.closure.Insts.CoreOpsFunctionFnOnceTupleU32U32 :
     Visibility: public -/
 def scale
   (r : core.result.Result Std.U32 Bool) (y : Std.U32) :
-  Result (core.result.Result Std.U32 Bool)
+  RustM (core.result.Result Std.U32 Bool)
   := do
   core.result.Result.map scale.closure.Insts.CoreOpsFunctionFnOnceTupleU32U32 r
     y
@@ -128,7 +128,7 @@ def scale
 /-- [results::test_scale]:
     Source: 'tests/src/results.rs', lines 32:0-35:1
     Visibility: public -/
-def test_scale : Result Unit := do
+def test_scale : RustM Unit := do
   let r ← scale (core.result.Result.Ok 3#u32) 5#u32
   let b ←
     match r with

@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -23,13 +23,13 @@ namespace uint_div_ops
 /-- [uint_div_ops::ceil_u8]:
     Source: 'tests/src/uint-div-ops.rs', lines 10:0-12:1
     Visibility: public -/
-def ceil_u8 (x : Std.U8) (y : Std.U8) : Result Std.U8 := do
+def ceil_u8 (x : Std.U8) (y : Std.U8) : RustM Std.U8 := do
   core.num.U8.div_ceil x y
 
 /-- [uint_div_ops::test_ceil_u8]:
     Source: 'tests/src/uint-div-ops.rs', lines 15:0-23:1
     Visibility: public -/
-def test_ceil_u8 : Result Unit := do
+def test_ceil_u8 : RustM Unit := do
   let left_val ← ceil_u8 7#u8 4#u8
   massert (left_val = 2#u8)
   let left_val1 ← ceil_u8 0#u8 7#u8
@@ -51,13 +51,13 @@ def test_ceil_u8 : Result Unit := do
 /-- [uint_div_ops::ceil_u16]:
     Source: 'tests/src/uint-div-ops.rs', lines 25:0-27:1
     Visibility: public -/
-def ceil_u16 (x : Std.U16) (y : Std.U16) : Result Std.U16 := do
+def ceil_u16 (x : Std.U16) (y : Std.U16) : RustM Std.U16 := do
   core.num.U16.div_ceil x y
 
 /-- [uint_div_ops::test_ceil_u16]:
     Source: 'tests/src/uint-div-ops.rs', lines 30:0-32:1
     Visibility: public -/
-def test_ceil_u16 : Result Unit := do
+def test_ceil_u16 : RustM Unit := do
   let left_val ← ceil_u16 7#u16 4#u16
   massert (left_val = 2#u16)
 
@@ -67,13 +67,13 @@ def test_ceil_u16 : Result Unit := do
 /-- [uint_div_ops::ceil_u32]:
     Source: 'tests/src/uint-div-ops.rs', lines 34:0-36:1
     Visibility: public -/
-def ceil_u32 (x : Std.U32) (y : Std.U32) : Result Std.U32 := do
+def ceil_u32 (x : Std.U32) (y : Std.U32) : RustM Std.U32 := do
   core.num.U32.div_ceil x y
 
 /-- [uint_div_ops::test_ceil_u32]:
     Source: 'tests/src/uint-div-ops.rs', lines 39:0-41:1
     Visibility: public -/
-def test_ceil_u32 : Result Unit := do
+def test_ceil_u32 : RustM Unit := do
   let left_val ← ceil_u32 7#u32 4#u32
   massert (left_val = 2#u32)
 
@@ -83,13 +83,13 @@ def test_ceil_u32 : Result Unit := do
 /-- [uint_div_ops::ceil_u64]:
     Source: 'tests/src/uint-div-ops.rs', lines 43:0-45:1
     Visibility: public -/
-def ceil_u64 (x : Std.U64) (y : Std.U64) : Result Std.U64 := do
+def ceil_u64 (x : Std.U64) (y : Std.U64) : RustM Std.U64 := do
   core.num.U64.div_ceil x y
 
 /-- [uint_div_ops::test_ceil_u64]:
     Source: 'tests/src/uint-div-ops.rs', lines 48:0-50:1
     Visibility: public -/
-def test_ceil_u64 : Result Unit := do
+def test_ceil_u64 : RustM Unit := do
   let left_val ← ceil_u64 7#u64 4#u64
   massert (left_val = 2#u64)
 
@@ -99,13 +99,13 @@ def test_ceil_u64 : Result Unit := do
 /-- [uint_div_ops::ceil_u128]:
     Source: 'tests/src/uint-div-ops.rs', lines 52:0-54:1
     Visibility: public -/
-def ceil_u128 (x : Std.U128) (y : Std.U128) : Result Std.U128 := do
+def ceil_u128 (x : Std.U128) (y : Std.U128) : RustM Std.U128 := do
   core.num.U128.div_ceil x y
 
 /-- [uint_div_ops::test_ceil_u128]:
     Source: 'tests/src/uint-div-ops.rs', lines 57:0-59:1
     Visibility: public -/
-def test_ceil_u128 : Result Unit := do
+def test_ceil_u128 : RustM Unit := do
   let left_val ← ceil_u128 7#u128 4#u128
   massert (left_val = 2#u128)
 
@@ -115,13 +115,13 @@ def test_ceil_u128 : Result Unit := do
 /-- [uint_div_ops::ceil_usize]:
     Source: 'tests/src/uint-div-ops.rs', lines 61:0-63:1
     Visibility: public -/
-def ceil_usize (x : Std.Usize) (y : Std.Usize) : Result Std.Usize := do
+def ceil_usize (x : Std.Usize) (y : Std.Usize) : RustM Std.Usize := do
   core.num.Usize.div_ceil x y
 
 /-- [uint_div_ops::test_ceil_usize]:
     Source: 'tests/src/uint-div-ops.rs', lines 67:0-74:1
     Visibility: public -/
-def test_ceil_usize : Result Unit := do
+def test_ceil_usize : RustM Unit := do
   let left_val ← ceil_usize 7#usize 4#usize
   massert (left_val = 2#usize)
   let left_val1 ← ceil_usize core.num.Usize.MAX 1#usize
@@ -142,13 +142,13 @@ def test_ceil_usize : Result Unit := do
 /-- [uint_div_ops::num_chunks]:
     Source: 'tests/src/uint-div-ops.rs', lines 77:0-79:1
     Visibility: public -/
-def num_chunks (len : Std.Usize) (chunk : Std.Usize) : Result Std.Usize := do
+def num_chunks (len : Std.Usize) (chunk : Std.Usize) : RustM Std.Usize := do
   core.num.Usize.div_ceil len chunk
 
 /-- [uint_div_ops::test_num_chunks]:
     Source: 'tests/src/uint-div-ops.rs', lines 82:0-86:1
     Visibility: public -/
-def test_num_chunks : Result Unit := do
+def test_num_chunks : RustM Unit := do
   let left_val ← num_chunks 10#usize 3#usize
   massert (left_val = 4#usize)
   let left_val1 ← num_chunks 9#usize 3#usize
