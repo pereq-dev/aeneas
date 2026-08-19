@@ -17,7 +17,7 @@ It panics when `rhs == 0` and otherwise returns the ceiling of `self / rhs`, whi
 
 /-- Model of `div_ceil`, for every unsigned width: Mathlib's ceiling division `x ⌈/⌉ y`. -/
 @[expose] def UScalar.div_ceil {ty : UScalarTy} (x y : UScalar ty) : RustM (UScalar ty) :=
-  if h : y.val = 0 then fail divisionByZero
+  if h : y.val = 0 then fail panic
   else ok (UScalar.ofNatCore (x.val ⌈/⌉ y.val)
     (Nat.lt_of_le_of_lt ((ceilDiv_le_iff_le_mul (Nat.pos_of_ne_zero h)).2
       (Nat.le_mul_of_pos_left x.val (Nat.pos_of_ne_zero h))) x.hBounds))
@@ -43,7 +43,7 @@ def core.num.Usize.div_ceil (x y : Usize) : RustM Usize := UScalar.div_ceil x y
 /-- `div_ceil` fails when the divisor is zero, where Rust panics (`UScalar.div_ceil.spec`
     shows it succeeds otherwise). -/
 theorem UScalar.div_ceil_zero {ty : UScalarTy} (x y : UScalar ty) (hy : y.val = 0) :
-    UScalar.div_ceil x y = fail divisionByZero := by
+    UScalar.div_ceil x y = fail panic := by
   simp [UScalar.div_ceil, hy]
 
 /-- Spec theorem for `div_ceil`: the result is the ceiling of `x / y`. See
