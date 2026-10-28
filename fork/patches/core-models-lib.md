@@ -13,8 +13,10 @@ items of `core`, `alloc` and `std` are taken from the external
   (`unless_core_models_lib`), except the ones that only fix a shape: the
   `Box::new` entry (it must stay the identity, `T -> T`, or the
   "not a result type" sanity check fires) and the allocator `keep_params` map;
-- non-local items are skipped (`skip_for_core_models_lib`) and non-local trait
-  impl names get a crate prefix;
+- the items of the crates `CoreModels` provides (`core`, `alloc`, `std`,
+  `hax_lib`, `rust_primitives`) are skipped (`skip_for_core_models_lib`); the
+  items of other dependency crates are extracted as without the flag; non-local
+  trait impl names get a crate prefix;
 - the `filter_eq_assert_fields_method` prepass removes `assert_fields_are_eq`
   from derived `Eq` impls;
 - `compute_allocator_filter` drops the type parameters and trait clauses that
@@ -25,8 +27,8 @@ items of `core`, `alloc` and `std` are taken from the external
 ## Invariants
 
 - Without the flag, the output is byte-identical to upstream's.
-- With the flag, no item from a non-local crate is emitted, and the flag is
-  rejected for non-Lean backends.
+- With the flag, no item from a crate `CoreModels` provides is emitted, and the
+  flag is rejected for non-Lean backends.
 - All Lean overrides from `ExtractBuiltinLean.ml` are disabled except the
   shape-only ones (`Box::new`, the allocator `keep_params` map). The
   backend-independent globals of `builtin_globals` (the integer `MIN`, `MAX`
@@ -55,6 +57,9 @@ items of `core`, `alloc` and `std` are taken from the external
   functions that Charon refers to since upstream #1580: Aeneas models those
   in its standard library, which the flag disables, and `CoreModels` does not
   provide them.
+- `tests/src/core-models-lib-deps` (expected output in
+  `tests/lean/CoreModelsLib/Deps`): the items of a non-`core` dependency crate
+  (a function, a type, a trait and its impl) are still declared.
 
 ## Rebase notes
 
@@ -92,3 +97,5 @@ items of `core`, `alloc` and `std` are taken from the external
   rebuilds `trait_decls` with `filter_map` and collects dropped functions in
   a `TreeSet`; test for panics under the flag against upstream #1580 (they
   still extract as `massert`/`fail`).
+- 2026-11-23: only the items of the crates `CoreModels` provides are skipped,
+  so the items of other dependency crates are no longer dropped.
