@@ -44,6 +44,7 @@ package «tests» {}
 @[default_target] lean_lib DynamicSize
 @[default_target] lean_lib EndedRegionGivenBack
 @[default_target] lean_lib ErasedSigRegions
+@[default_target] lean_lib ExpandOtherProjBorrowsLoans
 @[default_target] lean_lib ExternalNames
 @[default_target] lean_lib ExternalNamesModel
 @[default_target] lean_lib ExternalNamesSplit
