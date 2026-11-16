@@ -210,6 +210,11 @@ let () =
         Arg.Clear recover_joins,
         " Report an error whenever joining contexts fails rather than \
          duplicating the code after the branching statement" );
+      ( "-max-recovered-joins",
+        Arg.Set_int max_recovered_joins,
+        " Maximum number of failed joins per function after which we duplicate \
+         the code after the branching statement (default: 16); the subsequent \
+         failed joins are reported as errors" );
       ( "-color",
         Arg.Set log_with_colors,
         " Use colors when printing log messages" );

@@ -19,8 +19,9 @@ module S = SynthesizeSymbolic
 (** The local logger *)
 let log = Logging.match_ctxs_log
 
-let compute_abs_borrows_loans_maps (span : Meta.span) (explore : abs -> bool)
-    (ctx : eval_ctx) (env : env) : abs_borrows_loans_maps =
+let compute_abs_borrows_loans_maps ?(recoverable : bool = false)
+    (span : Meta.span) (explore : abs -> bool) (ctx : eval_ctx) (env : env) :
+    abs_borrows_loans_maps =
   let abs_ids = ref [] in
   let abs_to_borrows = ref AbsId.Map.empty in
   let abs_to_non_unique_borrows = ref AbsId.Map.empty in
@@ -198,7 +199,7 @@ let compute_abs_borrows_loans_maps (span : Meta.span) (explore : abs -> bool)
             (* TODO: there may be a problem here, because we need the marker which was
                in [ASharedLoan] to explore the shared value and register its borrows.
                For now we check that there are no loans/borrows inside. *)
-            [%cassert] span
+            [%cassert_recover] recoverable span
               (not (tvalue_has_loans_or_borrows (Some span) ctx sv))
               "Not implemented yet";
             self#visit_tavalue (abs, pm) child
@@ -227,7 +228,13 @@ let compute_abs_borrows_loans_maps (span : Meta.span) (explore : abs -> bool)
             self#visit_tavalue (abs, pm) child
         | AEndedMutBorrow _ | AEndedSharedBorrow -> [%craise] span "Unreachable"
 
-      method! visit_borrow_id _ _ = [%internal_error] span
+      (* We can't register the concrete borrows which appear in shared values
+         or in projections of shared borrows (as [AsbBorrow]) *)
+      method! visit_borrow_id _ _ =
+        [%craise_recover] recoverable span
+          "Unimplemented: region abstraction containing a concrete borrow \
+           inside a shared value or a projection of a shared borrow"
+
       method! visit_loan_id (abs, pm) lid = register_loan_id abs pm lid
 
       method! visit_ASymbolic (abs, _) pm proj =

@@ -563,6 +563,26 @@ let max_error_spans = ref 5
     the match/switch/etc. *)
 let recover_joins = ref true
 
+(** Maximum number of joins we recover from (see [recover_joins]) per function.
+    The duplicated code may itself contain joins which fail: recovering from all
+    of them may lead to an exponential blow-up of the symbolic execution. After
+    this number of recoveries, the failed joins are reported as errors. *)
+let max_recovered_joins = ref 16
+
+(** The number of joins we recovered from in the function currently being
+    evaluated (one counter per domain, as functions are translated in parallel).
+*)
+let recovered_joins : int ref Domain.DLS.key =
+  Domain.DLS.new_key (fun () -> ref 0)
+
+let reset_recovered_joins () = Domain.DLS.get recovered_joins := 0
+let incr_recovered_joins () = incr (Domain.DLS.get recovered_joins)
+
+(** Whether a failure of the join we are about to perform should be recoverable
+*)
+let can_recover_join () : bool =
+  !recover_joins && !(Domain.DLS.get recovered_joins) < !max_recovered_joins
+
 (** When analyzing types, for instance to check whether they use erased regions
     or not, we ignore dynamic traits.
 

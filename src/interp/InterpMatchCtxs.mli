@@ -16,9 +16,17 @@ open InterpJoinCore
     printing purposes.
 
     Parameters:
+    - [recoverable]: if [true], the unsupported cases (concrete borrows inside
+      shared values or projections of shared borrows) throw a recoverable
+      failure (see {!Errors.RFailure}).
     - [explore]: this function is used to filter abstractions. *)
 val compute_abs_borrows_loans_maps :
-  Meta.span -> (abs -> bool) -> eval_ctx -> env -> abs_borrows_loans_maps
+  ?recoverable:bool ->
+  Meta.span ->
+  (abs -> bool) ->
+  eval_ctx ->
+  env ->
+  abs_borrows_loans_maps
 
 (** Generic functor to implement matching functions between values,
     environments, etc.
