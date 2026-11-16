@@ -1630,9 +1630,9 @@ and translate_intro_symbolic (ectx : C.eval_ctx) (p : S.mplace option)
         let qualif : texpr = { e = Qualif qualif; ty = mk_arrow v.ty dyn_ty } in
         let e = [%add_loc] mk_app ctx.span qualif v in
         (e, false)
-    | VaFnDef { kind; generics } ->
+    | VaFnDef { kind; generics = llbc_generics } ->
         let id = translate_fn_ptr_kind ctx kind in
-        let generics = ctx_translate_fwd_generic_args ctx generics in
+        let generics = ctx_translate_fwd_generic_args ctx llbc_generics in
         let func = Fun (FromLlbc (id, None)) in
         let qualif = Qualif { id = FunOrOp func; generics } in
         let ty =
@@ -1655,7 +1655,9 @@ and translate_intro_symbolic (ectx : C.eval_ctx) (p : S.mplace option)
               (* Substitute *)
               let subst = make_subst_from_generics sg.sg.generics generics in
               ty_substitute subst sg.ty
-          | T.TraitMethod _ -> [%craise] ctx.span "Unimplemented"
+          | T.TraitMethod _ ->
+              translate_fn_def_ty (Some ctx.span) ctx.decls_ctx
+                { kind; generics = llbc_generics }
         in
         ({ e = qualif; ty }, false)
   in

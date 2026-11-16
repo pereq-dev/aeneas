@@ -14,6 +14,7 @@ package «tests» {}
 @[default_target] lean_lib ArraySliceIndex
 @[default_target] lean_lib AsMut
 @[default_target] lean_lib AssertCfg
+@[default_target] lean_lib AssertConcrete
 @[default_target] lean_lib Avl
 @[default_target] lean_lib BaseTutorial
 @[default_target] lean_lib Bitwise
@@ -24,6 +25,7 @@ package «tests» {}
 @[default_target] lean_lib BuiltinAuto
 @[default_target] lean_lib CastSigned
 @[default_target] lean_lib ChunksExact
+@[default_target] lean_lib ClosurePromotedConst
 @[default_target] lean_lib Closures
 @[default_target] lean_lib Constants
 @[default_target] lean_lib ConstantsLean
@@ -39,11 +41,13 @@ package «tests» {}
 @[default_target] lean_lib DropBug
 @[default_target] lean_lib Dyn
 @[default_target] lean_lib DynamicSize
+@[default_target] lean_lib ErasedSigRegions
 @[default_target] lean_lib ExternalNames
 @[default_target] lean_lib ExternalNamesModel
 @[default_target] lean_lib ExternalNamesSplit
 @[default_target] lean_lib ExternalNamesTraits
 @[default_target] lean_lib ExtraIncludes
+@[default_target] lean_lib FnItemClosures
 @[default_target] lean_lib FnPtrGeneric
 @[default_target] lean_lib FromTo
 @[default_target] lean_lib GenericUnitOutput
@@ -79,6 +83,7 @@ package «tests» {}
 @[default_target] lean_lib IteratorsArray
 @[default_target] lean_lib IteratorsScalar
 @[default_target] lean_lib JoinDuplicate
+@[default_target] lean_lib JoinEndedRegion
 @[default_target] lean_lib Joins
 @[default_target] lean_lib LeanKeywords
 @[default_target] lean_lib LeanKeywordsClash
@@ -124,5 +129,6 @@ package «tests» {}
 @[default_target] lean_lib TargetFeatures
 @[default_target] lean_lib Traits
 @[default_target] lean_lib Tutorial
+@[default_target] lean_lib TwoPhaseSharedBorrow
 @[default_target] lean_lib Vec
 @[default_target] lean_lib VecIter

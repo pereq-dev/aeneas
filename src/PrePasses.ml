@@ -86,6 +86,107 @@ let erase_body_regions (crate : crate) (f : fun_decl) : fun_decl =
     ^ Print.fun_decl_to_string env "" "  " f];
   f
 
+(** Check that the body of a function only refers to functions and trait
+    implementations which are in the crate.
+
+    Charon registers (and names) the items it fails to translate, as well as the
+    items excluded with [--exclude], but doesn't put their declarations in the
+    crate. A body referring to such an item can't be translated: we report the
+    missing item (by name) and the caller ignores the body. Without this check,
+    the missing item triggers an internal error at the place where we first look
+    it up, or, for trait implementations, is only noticed during the extraction
+    (where it is printed as a [sorry]). We don't check the references to
+    globals: some missing globals are legitimate (e.g., the vtables of the
+    marker traits, which are removed by {!remove_vtables}). *)
+let check_missing_items (crate : crate) (f : fun_decl) : fun_decl =
+  match f.body with
+  | StructuredBody body ->
+      let missing = ref [] in
+      let add span (id : item_id) =
+        if not (List.exists (fun (_, id') -> id' = id) !missing) then
+          missing := (span, id) :: !missing
+      in
+      let visitor =
+        object
+          inherit [_] iter_crate as super
+          method! visit_statement _ st = super#visit_statement st.span st
+
+          method! visit_fun_decl_id span id =
+            if not (FunDeclId.Map.mem id crate.fun_decls) then
+              add span (IdFun id)
+
+          method! visit_trait_impl_id span id =
+            if not (TraitImplId.Map.mem id crate.trait_impls) then
+              add span (IdTraitImpl id)
+        end
+      in
+      visitor#visit_expr_body body.span body;
+      begin
+        match List.rev !missing with
+        | [] -> f
+        | (span, _) :: _ as missing ->
+            let fmt = Print.crate_to_fmt_env crate in
+            let item_to_string (id : item_id) : string =
+              let kind, id_str =
+                match id with
+                | IdType id -> ("type", TypeDeclId.to_string id)
+                | IdTraitDecl id -> ("trait", TraitDeclId.to_string id)
+                | IdTraitImpl id -> ("trait impl", TraitImplId.to_string id)
+                | IdFun id -> ("function", FunDeclId.to_string id)
+                | IdGlobal id -> ("global", GlobalDeclId.to_string id)
+              in
+              match List.assoc_opt id crate.item_names with
+              | Some name -> kind ^ " '" ^ Print.name_to_string fmt name ^ "'"
+              | None -> kind ^ " " ^ id_str
+            in
+            [%craise] span
+              ("The body refers to items which are missing from the crate \
+                (they were excluded with --exclude, or Charon failed to \
+                translate them): "
+              ^ String.concat ", "
+                  (List.map (fun (_, id) -> item_to_string id) missing))
+      end
+  | _ -> f
+
+(** Add the missing region arguments to the references to globals.
+
+    Charon gives to the promoted constants of a closure the generics of the
+    closure, including its region parameters (and the regions of the type of the
+    constant), but references them with fewer region arguments (often none). For
+    instance, in the body of the closure of [v.iter().any(|e| e.ty() == T::B)]:
+    {[
+      _8 = copy f :: { closure } :: { promoted_const }
+    ]}
+    where:
+    {[
+      const f::{closure}::{promoted_const}<'_0>: &'_ T = ...
+    ]}
+    The regions are erased in the bodies anyway: we use erased region arguments,
+    as many as the global has region parameters. *)
+let fix_global_region_args (crate : crate) (f : fun_decl) : fun_decl =
+  let visitor =
+    object
+      inherit [_] map_statement as super
+
+      method! visit_global_decl_ref env (gref : global_decl_ref) =
+        let gref = super#visit_global_decl_ref env gref in
+        match GlobalDeclId.Map.find_opt gref.id crate.global_decls with
+        | Some decl
+          when List.length gref.generics.regions
+               <> List.length decl.generics.regions
+               && List.length gref.generics.types
+                  = List.length decl.generics.types ->
+            let regions = List.map (fun _ -> RErased) decl.generics.regions in
+            { gref with generics = { gref.generics with regions } }
+        | _ -> gref
+    end
+  in
+  match f.body with
+  | StructuredBody body ->
+      let body = { body with body = visitor#visit_block () body.body } in
+      { f with body = StructuredBody body }
+  | _ -> f
+
 (** Replace the occurrences of [core::intrinsics::unreachable] with
     [UndefinedBehavior]. This helps with the analyzes and the symbolic
     evaluation (in particular, we stop the evaluation when encountering an
@@ -2994,13 +3095,102 @@ let split_mixed_fun_impl_groups (crate : crate) : crate =
   in
   { crate with declarations = Some declarations; fun_decls }
 
+(** Remove the regions from the types of function items.
+
+    The type of a function item ([TFnDef], e.g. the type of [E::ty] in
+    [v.iter().map(E::ty)]) binds the late-bound regions of the function
+    ([for<'a> E::ty<'a>]) and may contain early-bound regions in its generic
+    arguments. Charon uses such types when a function item is used as a closure:
+    it generates [FnOnce]/[FnMut]/[Fn] implementations for the function item,
+    whose methods take the function item as [self]. As a function item is a
+    zero-sized value which doesn't contain borrows, its regions are irrelevant
+    to the borrow checker and the pure translation, which ignores the regions (a
+    function item type is translated to the type of the forward function). But
+    they get in the way of the analyses and the symbolic interpreter, which
+    don't expect bound regions in the types of values. We remove them. *)
+let erase_fn_def_regions (crate : crate) : crate =
+  let visitor =
+    object
+      inherit [_] map_crate as super
+
+      method! visit_TFnDef env (b : fn_ptr region_binder) =
+        let b = super#visit_region_binder super#visit_fn_ptr env b in
+        let generics = { b.binder_value.generics with regions = [] } in
+        TFnDef
+          {
+            binder_regions = [];
+            outlives = [];
+            binder_value = { b.binder_value with generics };
+          }
+    end
+  in
+  visitor#visit_crate () crate
+
+(** Replace the erased regions in the signatures of the functions which have
+    exactly one region parameter with this region parameter.
+
+    When it lifts the associated types to type parameters, Charon erases the
+    regions of the (normalized) associated types appearing in the signatures.
+    For instance, the signature of:
+    {[
+      fn nodes(&self) -> impl Iterator<Item = &u32> { self.0.iter().flatten() }
+    ]}
+    is:
+    {[
+      fn nodes<'a>(&'a N) -> Flatten<Iter<'a, Option<u32>>, &'_ Option<u32>,
+                                     &'_ u32, option::Iter<'_, u32>>
+    ]}
+    The symbolic interpreter can't introduce abstractions for erased regions.
+    When the signature has a single region parameter, any region in the
+    signature is either this parameter, ['static] or a locally bound region, so
+    using the region parameter is a sound over-approximation (the values are
+    considered to borrow from the inputs). Signatures with several region
+    parameters are left unchanged. *)
+let fill_erased_sig_regions (crate : crate) : crate =
+  let fill (f : fun_decl) : fun_decl =
+    match f.generics.regions with
+    | [ rp ] ->
+        let has_erased = ref false in
+        let visitor =
+          object
+            inherit [_] map_ty
+
+            method! visit_RErased _ =
+              has_erased := true;
+              RVar (Free rp.index)
+          end
+        in
+        let signature = visitor#visit_fun_sig () f.signature in
+        if !has_erased then begin
+          [%ltrace
+            let fmt = Print.crate_to_fmt_env crate in
+            "Filled the erased regions in the signature of "
+            ^ Print.name_to_string fmt f.item_meta.name];
+          { f with signature }
+        end
+        else f
+    | _ -> f
+  in
+  { crate with fun_decls = FunDeclId.Map.map fill crate.fun_decls }
+
 let apply_passes (crate : crate) : crate =
   (* Passes that apply to the whole crate *)
+  let crate = erase_fn_def_regions crate in
+  let crate = fill_erased_sig_regions crate in
+  (* Must be done before [anon_consts_to_calls] *)
+  let crate =
+    {
+      crate with
+      fun_decls =
+        FunDeclId.Map.map (fix_global_region_args crate) crate.fun_decls;
+    }
+  in
   let crate = update_array_default crate in
   let crate = anon_consts_to_calls crate in
   (* Passes that apply to individual function bodies *)
   let function_passes =
     [
+      ("check_missing_items", check_missing_items);
       ("fix_closure_lifetimes", fix_closure_lifetimes);
       ("fix_closure_signature_regions", fix_closure_signature_regions);
       ("fix_anon_const_initializers", fix_anon_const_initializers);

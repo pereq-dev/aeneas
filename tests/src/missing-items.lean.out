@@ -1,0 +1,5 @@
+[[92mInfo[39m ] Imported: tests/llbc/missing_items.llbc
+[[91mError[39m] The body refers to items which are missing from the crate (they were excluded with --exclude, or Charon failed to translate them): function 'missing_items::excluded'
+Source: 'tests/src/missing-items.rs', lines 13:4-13:15
+Compiler source: PrePasses.ml, line 142
+

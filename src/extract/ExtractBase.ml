@@ -814,8 +814,31 @@ let ctx_add (span : Meta.span) (id : id) (name : string) (ctx : extraction_ctx)
     you want to print the string into a Lean file. *)
 let ctx_get_raw (span : Meta.span option) (id : id) (ctx : extraction_ctx) :
     string =
-  let id_to_string (id : id) : string = id_to_string span id ctx in
-  names_maps_get span id_to_string id ctx.names_maps
+  match id with
+  | TraitImplId impl_id
+    when not (TraitImplId.Map.mem impl_id ctx.crate.trait_impls) -> (
+      (* The trait implementation was excluded (with [--exclude]), or Charon
+         failed to translate it: we only know its name *)
+      let name =
+        match
+          List.assoc_opt (Types.IdTraitImpl impl_id) ctx.crate.item_names
+        with
+        | Some name ->
+            "'" ^ TranslateCore.name_to_string ctx.trans_ctx name ^ "'"
+        | None -> TraitImplId.to_string impl_id
+      in
+      let err =
+        "The trait implementation " ^ name
+        ^ " is missing from the crate (it was excluded with --exclude, or \
+           Charon failed to translate it)"
+      in
+      [%save_error_opt_span] span err;
+      match backend () with
+      | Lean -> "sorry /- " ^ err ^ "-/"
+      | _ -> "(ERROR: " ^ err ^ ")")
+  | _ ->
+      let id_to_string (id : id) : string = id_to_string span id ctx in
+      names_maps_get span id_to_string id ctx.names_maps
 
 (** Retrieve a name from the names maps, escaped if needed: the result is meant
     to be printed. See {!escape_name} for the meaning of [qualified]. *)

@@ -416,31 +416,11 @@ let rec translate_fwd_ty (span : Meta.span option) (decls_ctx : C.decls_ctx)
         "Unimplemented";
       let trait_ref = translate_fwd_trait_ref span decls_ctx trait_ref in
       TTraitType (trait_ref, type_name)
-  | TFnDef { binder_regions; binder_value = { kind; generics }; _ } -> (
+  | TFnDef { binder_regions; binder_value = fn_ptr; _ } ->
+      (* The regions of the function item types are removed by
+         {!PrePasses.erase_fn_def_regions} *)
       [%cassert_opt_span] span (binder_regions = []) "Unimplemented";
-      let generics = translate_fwd_generic_args span decls_ctx generics in
-      match kind with
-      | T.Fun fid ->
-          let fdecl =
-            [%unwrap_opt_span] span
-              (FunDeclId.Map.find_opt fid decls_ctx.fun_ctx.fun_decls)
-              "Could not lookup a function declaration"
-          in
-          let sigs = translate_fun_sigs_from_decl decls_ctx fdecl in
-          let sg = sigs.sg in
-          (* Check that the function lives in the expected effect - otherwise we
-                 have to lift it *)
-          [%cassert_opt_span] span sg.fwd_info.effect_info.can_fail
-            "Unimplemented";
-          [%cassert_opt_span] span
-            (RegionGroupId.Map.for_all
-               (fun _ (e : fun_effect_info) -> not e.can_fail)
-               sg.back_effect_info)
-            "Unimplemented";
-          (* Substitute *)
-          let subst = make_subst_from_generics sg.generics generics in
-          ty_substitute subst sigs.ty
-      | T.TraitMethod _ -> [%craise_opt_span] span "Unimplemented")
+      translate_fn_def_ty span decls_ctx fn_ptr
   | TFnPtr _ -> [%craise_opt_span] span "Arrow types are not supported yet"
   | TDynTrait { binder } ->
       let params, _predicates =
@@ -558,8 +538,10 @@ and compute_back_ty_num_levels (span : Meta.span option)
           (generics = TypesUtils.empty_generic_args)
           "Unimplemented";
         save_count outer_regions
-    | TFnDef _ | TFnPtr _ ->
-        [%craise_opt_span] span "Arrow types are not supported yet"
+    | TFnDef _ ->
+        (* A function item is a zero-sized value: it contains no borrows *)
+        save_count outer_regions
+    | TFnPtr _ -> [%craise_opt_span] span "Arrow types are not supported yet"
     | TDynTrait _ ->
         [%craise_opt_span] span "Dynamic trait types are not supported yet"
     | TError _ ->
@@ -693,8 +675,10 @@ and translate_back_ty_aux (span : Meta.span option) (decls_ctx : C.decls_ctx)
           (generics = TypesUtils.empty_generic_args)
           "Unimplemented";
         stop outer_regions ty
-    | TFnDef _ | TFnPtr _ ->
-        [%craise_opt_span] span "Arrow types are not supported yet"
+    | TFnDef _ ->
+        (* A function item is a zero-sized value: it contains no borrows *)
+        stop outer_regions ty
+    | TFnPtr _ -> [%craise_opt_span] span "Arrow types are not supported yet"
     | TDynTrait _ ->
         [%craise_opt_span] span "Dynamic trait types are not supported yet"
     | TError _ ->
@@ -1139,6 +1123,62 @@ and translate_trait_method_sig (decls_ctx : C.decls_ctx)
     output;
   }
 
+(** Translate the type of a function item: this is the type of the forward
+    function, instantiated with the generic arguments of the item. *)
+and translate_fn_def_ty (span : Meta.span option) (decls_ctx : C.decls_ctx)
+    (fn_ptr : T.fn_ptr) : ty =
+  let generics = translate_fwd_generic_args span decls_ctx fn_ptr.generics in
+  let check_effects (sg : fun_sig) =
+    (* Check that the function lives in the expected effect - otherwise we
+       have to lift it *)
+    [%cassert_opt_span] span sg.fwd_info.effect_info.can_fail "Unimplemented";
+    [%cassert_opt_span] span
+      (RegionGroupId.Map.for_all
+         (fun _ (e : fun_effect_info) -> not e.can_fail)
+         sg.back_effect_info)
+      "Unimplemented"
+  in
+  match fn_ptr.kind with
+  | T.Fun fid ->
+      let fdecl =
+        [%unwrap_opt_span] span
+          (FunDeclId.Map.find_opt fid decls_ctx.fun_ctx.fun_decls)
+          "Could not lookup a function declaration"
+      in
+      let sigs = translate_fun_sigs_from_decl decls_ctx fdecl in
+      check_effects sigs.sg;
+      let subst = make_subst_from_generics sigs.sg.generics generics in
+      ty_substitute subst sigs.ty
+  | T.TraitMethod (trait_ref, method_id) ->
+      (* The flat signature of the method binds the generics of the trait
+         followed by the generics of the method, while the generic arguments
+         of the function item are the ones of the method. *)
+      let trait_decl =
+        [%unwrap_opt_span] span
+          (TraitDeclId.Map.find_opt trait_ref.trait_decl_ref.id
+             decls_ctx.crate.trait_decls)
+          "Could not lookup a trait declaration"
+      in
+      let bound_method =
+        [%unwrap_opt_span] span
+          (TraitMethodId.Map.find_opt method_id trait_decl.methods)
+          "Could not lookup a trait method"
+      in
+      let sigs =
+        translate_flat_trait_method_sigs decls_ctx trait_decl method_id
+          bound_method
+      in
+      check_effects sigs.sg;
+      let trait_ref = translate_fwd_trait_ref span decls_ctx trait_ref in
+      let generics =
+        append_generic_args trait_ref.trait_decl_ref.decl_generics generics
+      in
+      let subst =
+        make_subst_from_generics_for_trait sigs.sg.generics trait_ref.trait_id
+          generics
+      in
+      ty_substitute subst sigs.ty
+
 and translate_fun_sigs_from_decl (decls_ctx : C.decls_ctx)
     (fdef : LlbcAst.fun_decl) : fun_sigs =
   let span = fdef.item_meta.span in
@@ -1266,8 +1306,10 @@ and get_fun_effect_info (ctx : bs_ctx) (fun_id : fn_ptr_kind)
   match fun_id with
   | TraitMethod _ | FunId _ ->
       let sg =
-        [%silent_unwrap_opt_span] (Some ctx.span)
+        [%unwrap_opt_span] (Some ctx.span)
           (lookup_pure_fn_ptr_sig ctx fun_id)
+          "The signature of the function called here could not be translated \
+           (because of a previous error)"
       in
       let sg = sg.dsg in
       let info =

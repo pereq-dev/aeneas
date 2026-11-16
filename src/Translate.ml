@@ -195,8 +195,10 @@ let translate_function_to_pure_aux (trans_ctx : trans_ctx)
   in
 
   let sg =
-    ([%silent_unwrap] fdef.item_meta.span
-       (FunOrMethodId.Map.find_opt (FunOrMethodId.Fun fdef.def_id) fun_sigs))
+    ([%unwrap_opt_span] (Some fdef.item_meta.span)
+       (FunOrMethodId.Map.find_opt (FunOrMethodId.Fun fdef.def_id) fun_sigs)
+       "The signature of the function could not be translated (because of a \
+        previous error)")
       .dsg
   in
 
