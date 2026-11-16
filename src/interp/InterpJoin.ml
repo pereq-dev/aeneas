@@ -987,6 +987,56 @@ let join_ctxs_list (config : config) (span : Meta.span)
     (* Simplify the dummy values *)
     let ctx = preprocess_ctx ctx in
 
+    (* End the abstractions of a context whose regions were ended in the other
+       context, when they don't contain mutable borrows or loans (ending them
+       has no effect on the translation: they don't give back values). We
+       only do this for the joins after a branching. This happens when an abstraction became useless in one branch
+       (and was ended by [simplify_dummy_values_useless_abs]) but not in the
+       other: for instance, the abstraction introduced for the output of
+       [x.get()] in [if let Some(r) = x.get() { v.push(r.clone()) }], whose
+       value is [None] in the [else] branch. The join otherwise keeps this
+       abstraction with markers, which can't be eliminated by the collapse. *)
+    let end_abs_ended_in (other : eval_ctx) (ctx : eval_ctx) : eval_ctx =
+      let ended_in_other (r : region) =
+        match r with
+        | RVar (Free rid) -> RegionId.Set.mem rid other.ended_regions
+        | _ -> false
+      in
+      let to_end =
+        AbsId.Map.fold
+          (fun id (abs : abs) acc ->
+            if
+              abs.can_end
+              && RegionSet.exists ended_in_other abs.regions.owned
+              && List.for_all
+                   (fun (av : tavalue) ->
+                     not (ty_has_mut_borrows ctx.type_ctx.type_infos av.ty))
+                   abs.avalues
+            then AbsIdWithLevelSet.add { abs_id = id; level = 0 } acc
+            else acc)
+          (ctx_get_abs ctx) AbsIdWithLevelSet.empty
+      in
+      if AbsIdWithLevelSet.is_empty to_end then ctx
+      else begin
+        [%ltrace
+          "ending the abstractions whose regions were ended in the other \
+           context: "
+          ^ String.concat ", "
+              (List.map
+                 (fun (x : abs_id_with_level) -> AbsId.to_string x.abs_id)
+                 (AbsIdWithLevelSet.elements to_end))];
+        InterpBorrows.end_abs_set_no_synth config span to_end ctx
+      end
+    in
+    let ctx, () =
+      match fresh_abs_kind with
+      | Join ->
+          let ctx = end_abs_ended_in !joined_ctx ctx in
+          joined_ctx := end_abs_ended_in ctx !joined_ctx;
+          (ctx, ())
+      | _ -> (ctx, ())
+    in
+
     (* Join the two contexts  *)
     let ctx1 = join_one_aux ctx in
     [%ltrace
