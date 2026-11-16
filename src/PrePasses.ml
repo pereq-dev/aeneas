@@ -2672,6 +2672,237 @@ module HaxLateSkipFilterPrePass = struct
       }
 end
 
+(** Split the mixed declaration groups made only of functions and trait impls.
+
+    Such groups arise when a trait impl is mutually recursive with functions,
+    typically when a recursive type implements a trait whose method calls a
+    generic function with the impl itself as an argument, e.g.:
+    {[
+      impl Size for &Tree { fn size(&self) -> usize { Tree::size(self) } }
+      impl Size for Tree {
+        // calls [size_of] on [&Tree], with [impl Size for &Tree]
+        fn size(&self) -> usize { ... }
+      }
+    ]}
+    (derives like [Clone], [PartialEq] or the [tls_codec] ones over recursive
+    types produce many of them).
+
+    We can't extract such groups as they are: a trait impl is a record of
+    functions, not a function, so it can't appear in a block of mutually
+    recursive definitions. Inlining the record wouldn't help either, as the
+    recursive functions are then passed to (possibly opaque) higher-order
+    functions, and the backends can't prove the termination or monotonicity of
+    the definitions.
+
+    Instead, we break the cycles by making some of the methods of the trait
+    impls of the group opaque (we drop their bodies, with a warning): the trait
+    impl then only depends on the signature of the opaque methods, and the
+    remaining functions can be translated as usual after the trait impl. We do
+    so greedily, one method at a time, picking the method whose removal leaves
+    the smallest number of declarations in mixed strongly connected components,
+    until there are none. The group is then replaced by the groups of its
+    strongly connected components, in dependency order.
+
+    Groups which contain other kinds of declarations (types, globals, trait
+    declarations) are left unchanged. *)
+let split_mixed_fun_impl_groups (crate : crate) : crate =
+  let module Scc = SCC.Make (OrderedAnyDeclId) in
+  let module IdSet = Scc.S in
+  (* The declarations referenced by a function body or a trait impl *)
+  let collect_deps (id : item_id) : IdSet.t =
+    let deps = ref IdSet.empty in
+    let visitor =
+      object
+        inherit [_] iter_statement
+        method! visit_fun_decl_id _ id = deps := IdSet.add (IdFun id) !deps
+
+        method! visit_trait_impl_id _ id =
+          deps := IdSet.add (IdTraitImpl id) !deps
+      end
+    in
+    (match id with
+    | IdFun fid -> (
+        match FunDeclId.Map.find_opt fid crate.fun_decls with
+        | None -> ()
+        | Some f -> (
+            match f.body with
+            | StructuredBody body -> visitor#visit_block () body.body
+            | TargetDispatchBody targets ->
+                List.iter
+                  (fun (_, (r : fun_decl_ref)) ->
+                    visitor#visit_fun_decl_ref () r)
+                  targets
+            | _ -> ()))
+    | IdTraitImpl iid -> (
+        match TraitImplId.Map.find_opt iid crate.trait_impls with
+        | None -> ()
+        | Some impl ->
+            (* We don't visit the [def_id] field: we only want to detect the
+               occurrences of the impl in its items *)
+            visitor#visit_trait_decl_ref () impl.impl_trait;
+            visitor#visit_generic_params () impl.generics;
+            List.iter (visitor#visit_poly_trait_ref ()) impl.implied_trait_refs;
+            List.iter
+              (fun (_, r) -> visitor#visit_global_decl_ref () r)
+              (AssocConstId.Map.bindings impl.consts);
+            List.iter
+              (fun (_, (b : trait_assoc_ty_impl binder)) ->
+                visitor#visit_generic_params () b.binder_params;
+                visitor#visit_trait_assoc_ty_impl () b.binder_value)
+              (AssocTypeId.Map.bindings impl.types);
+            List.iter
+              (fun (_, (b : fun_decl_ref binder)) ->
+                visitor#visit_generic_params () b.binder_params;
+                visitor#visit_fun_decl_ref () b.binder_value)
+              (TraitMethodId.Map.bindings impl.methods))
+    | _ -> ());
+    !deps
+  in
+  (* The in-group methods of an in-group trait impl *)
+  let impl_methods (members : IdSet.t) (id : item_id) : item_id list =
+    match id with
+    | IdTraitImpl iid -> (
+        match TraitImplId.Map.find_opt iid crate.trait_impls with
+        | None -> []
+        | Some impl ->
+            List.filter_map
+              (fun (_, (b : fun_decl_ref binder)) ->
+                let fid = IdFun b.binder_value.id in
+                if IdSet.mem fid members then Some fid else None)
+              (TraitMethodId.Map.bindings impl.methods))
+    | _ -> []
+  in
+  let is_fun id =
+    match id with
+    | IdFun _ -> true
+    | _ -> false
+  in
+  let is_mixed (ids : item_id list) : bool =
+    List.exists is_fun ids && not (List.for_all is_fun ids)
+  in
+  let num_mixed (sccs : item_id SCC.sccs) : int =
+    SCC.SccId.Map.fold
+      (fun _ ids n -> if is_mixed ids then n + List.length ids else n)
+      sccs.sccs 0
+  in
+  (* The functions made opaque *)
+  let opaque = ref FunDeclId.Set.empty in
+  let split_group (ids : item_id list) : declaration_group list option =
+    let members = IdSet.of_list ids in
+    let deps =
+      List.map (fun id -> (id, IdSet.inter (collect_deps id) members)) ids
+    in
+    (* Remove the outgoing edges of a function (i.e., make it opaque) *)
+    let make_opaque deps fid =
+      List.map
+        (fun (id, d) -> if id = fid then (id, IdSet.empty) else (id, d))
+        deps
+    in
+    let rec break_cycles (made_opaque : item_id list) deps =
+      let sccs = Scc.compute deps in
+      match
+        List.find_opt is_mixed (List.map snd (SCC.SccId.Map.bindings sccs.sccs))
+      with
+      | None -> (made_opaque, deps, sccs)
+      | Some scc -> (
+          let scc_set = IdSet.of_list scc in
+          let candidates =
+            List.concat_map (impl_methods scc_set) scc
+            |> List.filter (fun id -> not (List.mem id made_opaque))
+          in
+          (* Pick the candidate which leaves the smallest number of declarations
+             in mixed components (the first one in case of ties) *)
+          let best =
+            List.fold_left
+              (fun best c ->
+                let n = num_mixed (Scc.compute (make_opaque deps c)) in
+                match best with
+                | Some (_, n') when n' <= n -> best
+                | _ -> Some (c, n))
+              None candidates
+          in
+          match best with
+          | None ->
+              (* Shouldn't happen: a mixed component contains a trait impl and
+                 a function, so there is a path from the trait impl to one of
+                 its methods. *)
+              (made_opaque, deps, sccs)
+          | Some (c, _) -> break_cycles (c :: made_opaque) (make_opaque deps c))
+    in
+    let made_opaque, deps, sccs = break_cycles [] deps in
+    if num_mixed sccs > 0 then None
+    else begin
+      List.iter
+        (fun id ->
+          match id with
+          | IdFun fid -> opaque := FunDeclId.Set.add fid !opaque
+          | _ -> ())
+        made_opaque;
+      let deps = AnyDeclIdMap.of_list deps in
+      let groups =
+        List.map
+          (fun (_, ids) ->
+            let is_rec =
+              match ids with
+              | [ id ] -> IdSet.mem id (AnyDeclIdMap.find id deps)
+              | _ -> true
+            in
+            let funs, impls =
+              List.partition_map
+                (fun id ->
+                  match id with
+                  | IdFun id -> Left id
+                  | IdTraitImpl id -> Right id
+                  | _ -> [%internal_error_opt_span] None)
+                ids
+            in
+            let mk ids =
+              if is_rec then RecGroup ids else NonRecGroup (List.hd ids)
+            in
+            if impls = [] then FunGroup (mk funs) else TraitImplGroup (mk impls))
+          (SCC.SccId.Map.bindings sccs.sccs)
+      in
+      Some groups
+    end
+  in
+  let declarations =
+    List.concat_map
+      (fun (g : declaration_group) ->
+        match g with
+        | MixedGroup (RecGroup ids)
+          when List.for_all
+                 (fun id ->
+                   match id with
+                   | IdFun _ | IdTraitImpl _ -> true
+                   | _ -> false)
+                 ids -> (
+            match split_group ids with
+            | Some groups -> groups
+            | None -> [ g ])
+        | _ -> [ g ])
+      (Option.get crate.declarations)
+  in
+  (* Drop the bodies of the functions we made opaque *)
+  let fun_decls =
+    FunDeclId.Map.map
+      (fun (f : fun_decl) ->
+        if FunDeclId.Set.mem f.def_id !opaque then begin
+          let fmt = Print.crate_to_fmt_env crate in
+          let name = Print.name_to_string fmt f.item_meta.name in
+          warn_and_continue (fun () ->
+              [%warn] f.item_meta.span
+                ("The body of '" ^ name
+               ^ "' is not translated (the function is translated as an opaque \
+                  function): it is a method of a trait implementation which is \
+                  mutually recursive with functions, which is not supported. \
+                  We make the method opaque to break the cycle."));
+          { f with body = OpaqueBody }
+        end
+        else f)
+      crate.fun_decls
+  in
+  { crate with declarations = Some declarations; fun_decls }
+
 let apply_passes (crate : crate) : crate =
   (* Passes that apply to the whole crate *)
   let crate = update_array_default crate in
@@ -2743,5 +2974,6 @@ let apply_passes (crate : crate) : crate =
   let crate = remove_vtables crate in
   let crate = rename_type_vars crate in
   let crate = simplify_trait_calls crate in
+  let crate = split_mixed_fun_impl_groups crate in
   [%ltrace "After pre-passes:\n" ^ Print.crate_to_string crate ^ "\n"];
   crate

@@ -35,3 +35,6 @@ not analyzed (mixed groups are unsupported), so their callers still fail, with
 ## History
 
 - 2026-11-16: created (openmls full extraction).
+- 2026-11-16: the mixed groups of functions and trait impls are now split by
+  `split-mixed-fun-impl-groups`; this patch still matters for the other mixed
+  groups (with types, globals or trait declarations).
