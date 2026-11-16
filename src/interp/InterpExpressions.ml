@@ -1239,11 +1239,21 @@ let eval_rvalue_ref (config : config) (span : Meta.span) (p : place)
       *)
       [%sanity_check] span (bkind <> BShallow);
 
-      (* Access the value *)
+      (* Access the value.
+
+         A two-phase borrow behaves like a shared borrow until it is
+         activated (Rust allows shared borrows of the borrowed place, or of an
+         enclosing place, to coexist with the reservation). We thus only
+         *read* the place: a write access would end the shared loans of the
+         enclosing values (e.g., when reserving [&two-phase-mut self.f] while
+         a value obtained from [self.get()] is still live), invalidating
+         borrows which are used before the activation. The loans which
+         conflict with the mutable borrow are ended when the borrow is
+         activated (see [promote_reserved_mut_borrow], which also ends the
+         outer shared loans). *)
       let access =
         match bkind with
-        | BShared | BShallow -> Read
-        | BTwoPhaseMut -> Write
+        | BShared | BShallow | BTwoPhaseMut -> Read
         | _ -> [%craise] span "Unreachable"
       in
 
