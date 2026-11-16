@@ -1,5 +1,5 @@
 [[92mInfo[39m ] Imported: tests/llbc/join_mut_loans_borrows.llbc
 [[91mError[39m] Unimplemented: joining two different mutable loans over a value containing borrows
 Source: 'tests/src/join-mut-loans-borrows.rs', lines 1:0-15:5
-Compiler source: interp/InterpMatchCtxs.ml, line 1268
+Compiler source: interp/InterpMatchCtxs.ml, line 1274
 

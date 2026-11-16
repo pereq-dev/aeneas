@@ -706,9 +706,15 @@ module MakeJoinMatcher (S : MatchJoinState) : PrimMatcher = struct
       (* Create the abstraction expression *)
       let cont : abs_cont option =
         if S.with_abs_conts then
+          (* We only introduce inputs/outputs if the region of the abstraction
+             projects *mutable* borrows/loans (the projections of shared
+             borrows give nothing back - see the similar code in
+             [InterpJoin]). Note that we have to look at the region of the
+             abstraction: [ty_with_regions] may contain mutable borrows in
+             other regions. *)
           if
-            TypesUtils.ty_has_mut_borrows ctx0.type_ctx.type_infos
-              ty_with_regions
+            TypesUtils.ty_has_mut_borrow_for_region_in_set
+              ctx0.type_ctx.type_infos regions ty_with_regions
           then
             (* We used to generate a continuation of the following shape:
                {[
