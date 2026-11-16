@@ -3147,16 +3147,20 @@ let erase_fn_def_regions (crate : crate) : crate =
     using the region parameter is a sound over-approximation (the values are
     considered to borrow from the inputs).
 
-    When the signature has several region parameters, we use the shortest of
-    the region parameters appearing in the inputs, that is the region parameter
+    When the signature has several region parameters, we use the shortest of the
+    region parameters appearing in the inputs, that is the region parameter
     which is outlived by all the other region parameters appearing in the
     inputs, according to the outlives predicates of the signature (Charon
     includes the implied bounds, e.g. ['a: 'b] for [&'b T<'a>]). For instance,
     [fn leaves<'a, 'b>(&'b AbDiff<'a>) -> impl Iterator<Item = &L>] uses ['b].
-    The values of the output can only borrow from the inputs (or be
-    ['static]), so their regions outlive this region: considering that they
-    live only as long as this region is again an over-approximation. If there
-    is no such region, the signature is left unchanged. *)
+    The values of the output can only borrow from the inputs (or be ['static]),
+    so their regions outlive this region: considering that they live only as
+    long as this region is again an over-approximation. We only do this when the
+    signature contains no mutable borrows (only shared borrows, which are never
+    given back): with mutable borrows, attaching a borrow to the wrong region
+    could attach its given-back value to the wrong backward function. If there
+    is no such region, or if there are mutable borrows, the signature is left
+    unchanged. *)
 let fill_erased_sig_regions (crate : crate) : crate =
   let fill_with (f : fun_decl) (rid : RegionId.id) : fun_decl =
     let has_erased = ref false in
@@ -3220,14 +3224,92 @@ let fill_erased_sig_regions (crate : crate) : crate =
           input_regions)
       input_regions
   in
+  (* Does the signature contain mutable borrows? We look for [&mut] types and
+     for the ADTs which may contain mutable borrows: according to the
+     mutability analysis of Charon on their region parameters (conservative);
+     when it is unknown (e.g., for closures), we look at the fields of the
+     type. Opaque types with unknown region mutability, trait objects and
+     function pointers are considered to contain mutable borrows. *)
+  let rec ty_may_have_mut_borrows (visited : TypeDeclId.Set.t) (ty : ty) : bool
+      =
+    let visitor =
+      object
+        inherit [_] iter_ty as super
+
+        method! visit_TRef env r ty kind =
+          if kind = RMut then raise Utils.Found;
+          super#visit_TRef env r ty kind
+
+        method! visit_TAdt env tref =
+          (match tref.builtin with
+          | Some _ -> ()
+          | None ->
+              if
+                tref.generics.regions <> []
+                && decl_may_have_mut_borrows visited tref.id
+              then raise Utils.Found);
+          super#visit_TAdt env tref
+
+        method! visit_TDynTrait _ _ = raise Utils.Found
+        method! visit_TFnPtr _ _ = raise Utils.Found
+      end
+    in
+    try
+      visitor#visit_ty () ty;
+      false
+    with Utils.Found -> true
+  and decl_may_have_mut_borrows (visited : TypeDeclId.Set.t)
+      (id : TypeDeclId.id) : bool =
+    if TypeDeclId.Set.mem id visited then false
+    else
+      match TypeDeclId.Map.find_opt id crate.type_decls with
+      | None -> true
+      | Some decl -> (
+          let muts =
+            List.map
+              (fun (rp : region_param) -> rp.mutability)
+              decl.generics.regions
+          in
+          if List.for_all (fun m -> m = LtShared) muts then false
+          else if List.exists (fun m -> m = LtMutable) muts then true
+          else
+            (* Unknown: look at the fields *)
+            let visited = TypeDeclId.Set.add id visited in
+            let fields_have_mut (fields : field list) =
+              List.exists
+                (fun (fd : field) ->
+                  ty_may_have_mut_borrows visited fd.field_ty)
+                fields
+            in
+            match decl.kind with
+            | Struct fields | Union fields -> fields_have_mut fields
+            | Enum variants ->
+                List.exists
+                  (fun (v : variant) -> fields_have_mut v.fields)
+                  variants
+            | Alias ty -> ty_may_have_mut_borrows visited ty
+            | Opaque | TDeclError _ -> true)
+  in
+  let sig_may_have_mut_borrows (f : fun_decl) : bool =
+    List.exists
+      (ty_may_have_mut_borrows TypeDeclId.Set.empty)
+      (f.signature.output :: f.signature.inputs)
+  in
   let fill (f : fun_decl) : fun_decl =
     match f.generics.regions with
     | [] -> f
     | [ rp ] -> fill_with f rp.index
-    | _ -> (
-        match shortest_input_region f with
-        | None -> f
-        | Some rid -> fill_with f rid)
+    | _ ->
+        (* With several region parameters, we only fill the erased regions
+           when the signature contains no mutable borrows: the values then
+           only contain shared borrows, which are not given back, and
+           approximating their regions can't make us miss updates. *)
+        if sig_may_have_mut_borrows f then f
+        else begin
+          match shortest_input_region f with
+          | None -> f
+          | Some rid -> fill_with f rid
+        end
   in
   { crate with fun_decls = FunDeclId.Map.map fill crate.fun_decls }
 

@@ -20,6 +20,18 @@ to that region is an over-approximation (the interpreter is more restrictive
 in the caller, never less). If no such region exists, the signature is left
 unchanged (still failing as before).
 
+Restriction (review by agent d): with several region parameters, the
+signature is only filled when it contains no mutable borrows (no `&mut`, no
+ADT whose region parameters may be used in a mutable borrow according to
+Charon's `mutability` analysis; for `LtUnknown` parameters, e.g. closures, we
+look at the fields; opaque types with unknown mutability, trait objects and
+function pointers count as mutable). The values then only contain shared
+borrows, which are never given back: attaching them to a shorter region only
+makes the interpreter end them earlier (more restrictive), and cannot make a
+backward function miss an update. With mutable borrows, an output borrow
+attached to the wrong region could have its given-back value routed to the
+wrong backward function, so we leave those signatures unchanged.
+
 ## Tests
 
 - `tests/src/erased-sig-regions-multi.rs` (method of `D<'a>` returning an

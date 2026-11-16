@@ -63,8 +63,7 @@ let reborrow_ashared_loans (span : Meta.span) (loop_id : LoopId.id option)
             if
               ty_has_borrows (Some span) ctx.type_ctx.type_infos sv.sv_ty
               && not
-                   (ty_has_regions_in_set ctx.type_ctx.type_infos rids
-                      sv.sv_ty)
+                   (ty_has_regions_in_set ctx.type_ctx.type_infos rids sv.sv_ty)
             then
               (* The symbolic value contains borrows (nested borrows below
                  the shared borrow) which don't belong to the regions of the
