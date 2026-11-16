@@ -576,6 +576,120 @@ let repeat_iter_borrows_merge (span : Meta.span) (fixed_abs_ids : AbsId.Set.t)
   in
   explore_merge ctx
 
+(** Merge the region abstractions which project *disjoint* parts of the same
+    symbolic value, when another region abstraction projects a part of this
+    symbolic value which overlaps with both of them.
+
+    The reduce and collapse operations look for the dual of an element (for
+    instance, a loan projector for a borrow projector with the same marker, or
+    the same projector with the complementary marker) by using the normalized
+    projection types (see {!normalize_proj_ty}) as keys. This fails when the
+    projections were split differently on the two sides. For instance, below the
+    left abstraction projects the borrows of [s0] over both regions, while on
+    the right the loans of [s0] are projected by two abstractions (introduced
+    for instance by a function call with one region abstraction per region
+    group):
+    {[
+      abs0 { |⌊s0 <: (&'0 u32, &'0 u32)⌋| }
+      abs1 { |(s0 <: (&'1 u32, &'2 u32))| } // owns region 1
+      abs2 { |(s0 <: (&'1 u32, &'2 u32))| } // owns region 2
+    ]}
+
+    We solve the issue by merging [abs1] and [abs2]: the resulting abstraction
+    owns regions 1 and 2, and its two projections get deduplicated by the merge
+    (see {!merge_abstractions_merge_markers}), so that we get:
+    {[
+      abs0 { |⌊s0 <: (&'0 u32, &'0 u32)⌋| }
+      abs3 { |(s0 <: (&'1 u32, &'2 u32))| } // owns regions 1 and 2
+    ]} *)
+let merge_split_symbolic_projections (span : Meta.span)
+    (sequence : (abs_id * abs_id * abs_id) list ref option)
+    (fresh_abs_kind : abs_kind) ~(with_abs_conts : bool)
+    (merge_funs : merge_duplicates_funcs option) (fixed_aids : AbsId.Set.t)
+    (ctx : eval_ctx) : eval_ctx =
+  let module S = MarkedNormSymbProj.Set in
+  let module M = MarkedNormSymbProj.Map in
+  let iter (ctx : ctx_with_info)
+      (f : AbsId.id * bool * marked_norm_symb_proj -> unit) =
+    List.iter
+      (fun abs_id ->
+        let iterate is_borrow =
+          let m =
+            if is_borrow then ctx.info.abs_to_borrow_projs
+            else ctx.info.abs_to_loan_projs
+          in
+          S.iter (fun p -> f (abs_id, is_borrow, p)) (AbsId.Map.find abs_id m)
+        in
+        iterate true;
+        iterate false)
+      ctx.info.abs_ids
+  in
+  let complementary pm0 pm1 =
+    (pm0 = PLeft && pm1 = PRight) || (pm0 = PRight && pm1 = PLeft)
+  in
+  let intersect = norm_proj_tys_intersect span ctx in
+  (* All the projections over a given symbolic value, with the abstractions
+     containing them *)
+  let projs_of (ctx : ctx_with_info) (is_borrow : bool) sv_id :
+      (marked_norm_symb_proj * AbsId.Set.t) list =
+    let m =
+      if is_borrow then ctx.info.borrow_proj_to_abs
+      else ctx.info.loan_proj_to_abs
+    in
+    List.filter (fun ((p : marked_norm_symb_proj), _) -> p.sv_id = sv_id)
+      (M.bindings m)
+  in
+  let policy (ctx : ctx_with_info)
+      ((abs_id0, is_borrow, p0) : AbsId.id * bool * marked_norm_symb_proj) :
+      (abs_id * abs_id) option =
+    let n0 = p0.norm_proj_ty in
+    (* When there are markers, we only attempt to eliminate the markers (see
+       {!reduce_ctx_with_markers}) *)
+    if merge_funs <> None && p0.pm = PNone then None
+    else
+    (* Look for the duals of [p0] which overlap it without being equal to it *)
+    let duals =
+      List.filter
+        (fun ((p : marked_norm_symb_proj), _) ->
+          p.pm = p0.pm && p.norm_proj_ty <> n0 && intersect n0 p.norm_proj_ty)
+        (projs_of ctx (not is_borrow) p0.sv_id)
+      @ List.filter
+          (fun ((p : marked_norm_symb_proj), _) ->
+            complementary p.pm p0.pm && p.norm_proj_ty <> n0
+            && intersect n0 p.norm_proj_ty)
+          (projs_of ctx is_borrow p0.sv_id)
+    in
+    (* Look for a sibling: a projection of the same kind, with the same marker,
+       which is disjoint from [p0] but overlaps with one of the duals *)
+    let siblings =
+      List.filter_map
+        (fun ((p : marked_norm_symb_proj), abs_ids) ->
+          let abs_ids = AbsId.Set.remove abs_id0 abs_ids in
+          if
+            p.pm = p0.pm
+            && (not (intersect n0 p.norm_proj_ty))
+            && (not (AbsId.Set.is_empty abs_ids))
+            && List.exists
+                 (fun ((d : marked_norm_symb_proj), _) ->
+                   intersect d.norm_proj_ty p.norm_proj_ty)
+                 duals
+          then Some (AbsId.Set.min_elt abs_ids)
+          else None)
+        (projs_of ctx is_borrow p0.sv_id)
+    in
+    match siblings with
+    | [] -> None
+    | abs_id1 :: _ ->
+        [%ldebug
+          "Merging abstractions " ^ AbsId.to_string abs_id0 ^ " and "
+          ^ AbsId.to_string abs_id1
+          ^ " which project disjoint parts of "
+          ^ marked_norm_symb_proj_to_string ctx.ctx p0];
+        Some (abs_id0, abs_id1)
+  in
+  repeat_iter_borrows_merge span fixed_aids fresh_abs_kind ~can_end:true
+    ~with_abs_conts sequence merge_funs iter policy ctx
+
 let convert_fresh_dummy_values_to_abstractions (span : Meta.span)
     (fresh_abs_kind : abs_kind) (fixed_dids : DummyVarId.Set.t)
     (ctx0 : eval_ctx) : eval_ctx =
@@ -717,6 +831,15 @@ let reduce_ctx_with_markers (merge_funs : merge_duplicates_funcs option)
         convert_fresh_dummy_values_to_abstractions span fresh_abs_kind
           fixed_dids ctx
   in
+
+  (* Merge the abstractions which project disjoint parts of the same symbolic
+     values, if necessary (see {!merge_split_symbolic_projections}) *)
+  let ctx =
+    merge_split_symbolic_projections span sequence fresh_abs_kind
+      ~with_abs_conts merge_funs fixed_abs_ids ctx
+  in
+  [%ldebug
+    "ctx after merging the split projections:\n" ^ eval_ctx_to_string ctx];
 
   (*
    * Merge all the mergeable abs.

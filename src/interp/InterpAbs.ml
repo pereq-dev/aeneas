@@ -297,17 +297,16 @@ let convert_value_to_output_avalues (span : Meta.span) (ctx : eval_ctx)
             value = EAdt { borrow_proj = true; variant_id; fields = outputs };
             ty = proj_ty;
           } )
-    | VBorrow bc, TRef (rid, ref_ty, kind) ->
+    | VBorrow bc, TRef (rid, ref_ty, _) ->
         [%cassert] span (ty_no_regions ref_ty)
           "Nested borrows are not supported yet";
         if keep_region rid then
           match bc with
           | VSharedBorrow (bid, sid) ->
-              (* Push a region abstraction for this borrow *)
-              let rid = ctx.fresh_region_id () in
-              let ty = TRef (RVar (Free rid), ref_ty, kind) in
+              (* The borrow belongs to the abstraction owning [regions]: we use
+                 the projection type (which uses a region of [regions]) *)
               let value = ABorrow (ASharedBorrow (pm, bid, sid)) in
-              let value : tavalue = { value; ty } in
+              let value : tavalue = { value; ty = proj_ty } in
               let ev = mk_etuple ~borrow_proj:true [] in
               ([ value ], ev)
           | VMutBorrow (bid, bv) ->
@@ -968,6 +967,28 @@ let merge_abstractions_merge_markers (span : Meta.span)
         None
   in
 
+  (* Two projections over the same symbolic value which are not marked with
+     complementary markers can still intersect: this happens when we merge two
+     abstractions which project *different* regions of the same symbolic value
+     (for instance, two region abstractions introduced by the same function
+     call, one per region group, or the borrow projections of a returned value
+     whose type contains several regions). Once merged, the two projections are
+     relative to the same set of owned regions: if they then project the same
+     regions, they are actually the *same* projection and we simply deduplicate
+     them. Note that an unmarked projection is the union of its left and right
+     projections, so it absorbs a marked one.
+
+     Example (merging abstractions owning regions 0 and 1 respectively):
+     {[
+       abs0 { ⌊s0 <: (&'0 u32, &'1 u32)⌋ } |><| abs1 { ⌊s0 <: (&'0 u32, &'1 u32)⌋ }
+           ~~>
+       abs2 { ⌊s0 <: (&'0 u32, &'1 u32)⌋ }
+     ]} *)
+  let dedup_marker pm0 pm1 = if pm0 = pm1 then pm0 else PNone in
+  let same_norm_proj (p0 : symbolic_proj) (p1 : symbolic_proj) : bool =
+    normalize_proj_ty owned_regions p0.proj_ty
+    = normalize_proj_ty owned_regions p1.proj_ty
+  in
   let try_merge_projs ((ty0, pm0, proj0) : ty * proj_marker * aproj)
       ((ty1, pm1, proj1) : ty * proj_marker * aproj) : tavalue option =
     match (proj0, proj1) with
@@ -975,16 +996,37 @@ let merge_abstractions_merge_markers (span : Meta.span)
       when proj0.proj.sv_id = proj1.proj.sv_id
            && projections_intersect span ctx owned_regions proj0.proj.proj_ty
                 owned_regions proj1.proj.proj_ty ->
-        [%sanity_check] span (complementary_markers pm0 pm1);
-        (* Merge *)
-        Some (merge_funs.merge_aborrow_projs ty0 pm0 proj0 ty1 pm1 proj1)
+        if complementary_markers pm0 pm1 then
+          (* Merge *)
+          Some (merge_funs.merge_aborrow_projs ty0 pm0 proj0 ty1 pm1 proj1)
+        else (
+          (* Deduplicate *)
+          [%sanity_check] span (same_norm_proj proj0.proj proj1.proj);
+          [%sanity_check] span (proj0.loans = [] && proj1.loans = []);
+          Some
+            {
+              value = ASymbolic (dedup_marker pm0 pm1, AProjBorrows proj0);
+              ty = ty0;
+            })
     | AProjLoans proj0, AProjLoans proj1
       when proj0.proj.sv_id = proj1.proj.sv_id
            && projections_intersect span ctx owned_regions proj0.proj.proj_ty
                 owned_regions proj1.proj.proj_ty ->
-        [%sanity_check] span (complementary_markers pm0 pm1);
-        (* Merge *)
-        Some (merge_funs.merge_aloan_projs ty0 pm0 proj0 ty1 pm1 proj1)
+        if complementary_markers pm0 pm1 then
+          (* Merge *)
+          Some (merge_funs.merge_aloan_projs ty0 pm0 proj0 ty1 pm1 proj1)
+        else (
+          (* Deduplicate *)
+          [%sanity_check] span (same_norm_proj proj0.proj proj1.proj);
+          [%sanity_check]
+            span
+            (proj0.consumed = [] && proj0.borrows = [] && proj1.consumed = []
+           && proj1.borrows = []);
+          Some
+            {
+              value = ASymbolic (dedup_marker pm0 pm1, AProjLoans proj0);
+              ty = ty0;
+            })
     | _ ->
         (* Nothing to merge *)
         None
@@ -1026,6 +1068,42 @@ let merge_abstractions_merge_markers (span : Meta.span)
 
   (* We're done *)
   !merged
+
+(** Auxiliary function for {!merge_abstractions}.
+
+    Remove the duplicated symbolic projections, when merging abstractions
+    without markers. This is the counterpart of the deduplication performed by
+    {!merge_abstractions_merge_markers}: when merging two abstractions which
+    project different regions of the same symbolic value, the resulting
+    abstraction may contain twice the same projection (see the comments in
+    {!merge_abstractions_merge_markers}). *)
+let merge_abstractions_dedup_projs (_span : Meta.span) (ctx : eval_ctx)
+    (owned_regions : region_set) (avalues : tavalue list) : tavalue list =
+  let get_proj (av : tavalue) : (bool * proj_marker * symbolic_proj) option =
+    match av.value with
+    | ASymbolic (pm, AProjBorrows { proj; loans = [] }) -> Some (true, pm, proj)
+    | ASymbolic (pm, AProjLoans { proj; consumed = []; borrows = [] }) ->
+        Some (false, pm, proj)
+    | _ -> None
+  in
+  let same (av0 : tavalue) (av1 : tavalue) : bool =
+    match (get_proj av0, get_proj av1) with
+    | Some (b0, pm0, p0), Some (b1, pm1, p1) ->
+        b0 = b1 && pm0 = pm1 && p0.sv_id = p1.sv_id
+        && normalize_proj_ty owned_regions p0.proj_ty
+           = normalize_proj_ty owned_regions p1.proj_ty
+    | _ -> false
+  in
+  let avalues =
+    List.fold_left
+      (fun acc av ->
+        if List.exists (same av) acc then (
+          [%ldebug "Removing duplicated projection: " ^ tavalue_to_string ctx av];
+          acc)
+        else av :: acc)
+      [] avalues
+  in
+  List.rev avalues
 
 (** Information about a borrow which is output by a continuation and which was
     bound in a let binding.
@@ -1259,7 +1337,9 @@ let bound_inputs_outputs_update_input_symbolic (span : Meta.span)
               SymbolicValueId.Map.add sid (fid, [ pm ], proj_ty, ty)
                 out.input_symbolic )
         | Some (fid, pml, proj_ty', ty') ->
-            [%sanity_check] span (proj_ty = proj_ty');
+            [%cassert] span (proj_ty = proj_ty')
+              "Unimplemented: merging region abstraction continuations which \
+               take as inputs different projections of the same symbolic value";
             ( fid,
               SymbolicValueId.Map.add sid
                 (fid, pm :: pml, proj_ty', ty')
@@ -2114,7 +2194,7 @@ let merge_abstractions (span : Meta.span) (abs_kind : abs_kind)
      of avalues created through the first phase. *)
   let avalues =
     match merge_funs with
-    | None -> avalues
+    | None -> merge_abstractions_dedup_projs span ctx regions.owned avalues
     | Some merge_funs ->
         merge_abstractions_merge_markers span merge_funs ctx regions.owned
           avalues
