@@ -1241,6 +1241,14 @@ module MakeJoinMatcher (S : MatchJoinState) : PrimMatcher = struct
         (not (ety_has_nested_borrows (Some span) ctx0.type_ctx.type_infos ty))
         "Nested borrows are not supported yet.";
 
+      (* The value under the loans may contain (shared) borrows, e.g. a slice
+         iterator: we would need to introduce regions for them in the
+         abstraction, which we don't do yet ([ty] has erased regions). *)
+      [%cassert_recover] S.recover span
+        (not (ty_has_regions ty))
+        "Unimplemented: joining two different mutable loans over a value \
+         containing borrows";
+
       (* We need to introduce a fresh loan and a fresh region abstraction *)
       let rid = ctx0.fresh_region_id () in
       let nbid = ctx0.fresh_borrow_id () in
