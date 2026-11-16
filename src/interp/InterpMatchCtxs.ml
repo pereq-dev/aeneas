@@ -590,6 +590,16 @@ module MakeMatcher (M : PrimMatcher) : Matcher = struct
             let proj_ty = M.match_rtys ctx0 ctx1 proj0.proj_ty proj1.proj_ty in
             M.match_aproj_loans match_rec ctx0 ctx1 v0.ty pm0 ploans0 v1.ty pm1
               ploans1 ty proj_ty
+        | AEndedProjLoans _, AEndedProjLoans _
+        | AEndedProjBorrows _, AEndedProjBorrows _
+          when pm0 = pm1 && proj0 = proj1 ->
+            (* Ended projectors don't contain live borrows or loans: if they are
+               the same on both sides, there is nothing to match. This happens
+               when the same abstraction appears in both contexts, for
+               instance in the [given_back] field of an ended ignored mutable
+               borrow (the abstraction introduced for [iter.next()], where
+               [iter : &mut Iter<'a, T>], before a loop). *)
+            v0
         | _ -> [%craise_recover] M.recover M.span "Unreachable"
       end
     | _ ->
