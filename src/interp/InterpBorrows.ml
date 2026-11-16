@@ -2163,8 +2163,12 @@ let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
         *)
         ([], v)
     | VBorrow _ ->
-        (* We don't support nested borrows for now *)
-        [%craise] span "Unreachable"
+        (* We don't support nested borrows for now: this happens when joining
+           contexts where a shared value borrowed from the inputs contains
+           borrows (e.g., matching on [&Option<&T>] before a join) *)
+        [%craise] span
+          "Nested borrows are not supported yet: borrow inside a shared value \
+           in a region abstraction"
     | VLoan lc -> (
         match lc with
         | VSharedLoan (bids, sv) ->

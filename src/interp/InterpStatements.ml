@@ -766,9 +766,17 @@ and eval_statement_raw (config : config) (st : statement) : stl_cm_fun =
       let p = mk_place_from_var_id ctx st.span local in
       let ctx, cc = drop_value config st.span p ctx in
       ([ (ctx, Unit) ], cc_singleton __FILE__ __LINE__ st.span cc)
-  | Assert (assertion, _on_failure, _) ->
+  | Assert (assertion, _on_failure, _) -> (
       let (ctx, res), cc = eval_assertion config st.span assertion ctx in
-      ([ (ctx, res) ], cc_singleton __FILE__ __LINE__ st.span cc)
+      match res with
+      | Panic when config.mode = SymbolicMode ->
+          (* The assertion always fails (its operand is a constant, e.g.,
+             [debug_assert!(false)]): as for the [Panic] statement, we stop the
+             evaluation there and synthesize a [panic] node. Returning a
+             [Panic] result would prevent joining the contexts of the
+             branches (see [eval_switch_with_join]). *)
+          ([], fun el -> cc (cf_empty __FILE__ __LINE__ st.span SA.Panic el))
+      | _ -> ([ (ctx, res) ], cc_singleton __FILE__ __LINE__ st.span cc))
   | Call (call, dest, _) -> eval_function_call config st.span call dest ctx
   | Panic _ | UnwindTerminate | UndefinedBehavior ->
       (* Evaluate to a panic only if the execution is concrete, otherwise we stop

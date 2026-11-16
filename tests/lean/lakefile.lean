@@ -16,6 +16,7 @@ package «tests» {}
 @[default_target] lean_lib AsMut
 @[default_target] lean_lib AssertCfg
 @[default_target] lean_lib AssertConcrete
+@[default_target] lean_lib AssertFalseJoin
 @[default_target] lean_lib Avl
 @[default_target] lean_lib BaseTutorial
 @[default_target] lean_lib Bitwise
@@ -46,6 +47,7 @@ package «tests» {}
 @[default_target] lean_lib EndedRegionGivenBack
 @[default_target] lean_lib ErasedSigRegions
 @[default_target] lean_lib ExpandOtherProjBorrowsLoans
+@[default_target] lean_lib ErasedSigRegionsMulti
 @[default_target] lean_lib ExternalNames
 @[default_target] lean_lib ExternalNamesModel
 @[default_target] lean_lib ExternalNamesSplit
@@ -119,6 +121,7 @@ package «tests» {}
 @[default_target] lean_lib PoloniusList
 @[default_target] lean_lib Print
 @[default_target] lean_lib Range
+@[default_target] lean_lib ReborrowSharedNestedSymbolic
 @[default_target] lean_lib RemConcrete
 @[default_target] lean_lib RenameAttribute
 @[default_target] lean_lib RoundtripLib
@@ -134,6 +137,7 @@ package «tests» {}
 @[default_target] lean_lib TargetFeatures
 @[default_target] lean_lib Traits
 @[default_target] lean_lib Tutorial
+@[default_target] lean_lib TwoPhaseOuterSharedLoan
 @[default_target] lean_lib TwoPhaseSharedBorrow
 @[default_target] lean_lib UnsizeBoxedArrayBorrows
 @[default_target] lean_lib Vec
