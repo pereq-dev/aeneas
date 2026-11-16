@@ -2407,7 +2407,58 @@ let eliminate_ended_shared_loans (span : Meta.span) (ctx : eval_ctx) : eval_ctx
         -> false
       | _ -> true
     in
-    let avalues = List.filter keep abs.avalues in
+    (* An ended shared loan whose shared value contains (non ended) inner
+       shared loans, e.g. [@ended_shared_loan(Some (SL@3 s@5), _)]: this
+       happens when we reborrow a part of a shared value returned by a
+       function call ([let x = f(...); let r = &x.0;]), then [x] dies. The
+       outer loan has ended: only the inner loans remain, and we replace the
+       ended loan with them. This is what [destructure_abs] does with
+       [~destructure_shared_values:true], but we have to do it here because
+       many operations (the joins, the reduce, etc.) don't support ended shared
+       loans containing loans. We only do it when the shared value contains no
+       borrows (outside of the inner loans and inside them): there is nothing
+       to give back from a shared loan, and as the inner loans were not marked
+       (we only end shared loans which have no markers) we can give them the
+       marker [PNone]. *)
+    let extract_inner_loans (av : tavalue) : tavalue list option =
+      let exception Unsupported in
+      let infos = ctx.type_ctx.type_infos in
+      let rec extract (v : tvalue) : tavalue list =
+        match v.value with
+        | VLiteral _ | VBottom -> []
+        | VAdt adt -> List.concat_map extract adt.fields
+        | VSymbolic s ->
+            if ty_has_borrows (Some span) infos s.sv_ty then raise Unsupported
+            else []
+        | VBorrow _ | VLoan (VMutLoan _) -> raise Unsupported
+        | VLoan (VSharedLoan (lid, inner)) ->
+            if value_has_loans_or_borrows (Some span) ctx inner.value then
+              raise Unsupported
+            else
+              let value =
+                ALoan
+                  (ASharedLoan
+                     (PNone, lid, inner, mk_aignored span inner.ty None))
+              in
+              let ty = TRef (abs_pick_region span abs, inner.ty, RShared) in
+              [ { value; ty } ]
+      in
+      match av.value with
+      | ALoan (AEndedSharedLoan (sv, child))
+        when is_aignored child.value
+             && value_has_loans_or_borrows (Some span) ctx sv.value -> (
+          try Some (extract sv) with Unsupported -> None)
+      | _ -> None
+    in
+    let avalues =
+      List.concat_map
+        (fun av ->
+          match extract_inner_loans av with
+          | Some avl -> avl
+          | None -> [ av ])
+        abs.avalues
+    in
+    let avalues = List.filter keep avalues in
     { abs with avalues }
   in
   let ctx = ctx_map_abs update_abs ctx in
