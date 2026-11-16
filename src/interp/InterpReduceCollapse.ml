@@ -55,7 +55,7 @@ let eliminate_shared_loans (span : Meta.span) (ctx : eval_ctx) : eval_ctx =
 
 (** Compute the set of shared loans and shared loan projectors without markers
     appearing in the context *)
-let get_non_marked_shared_loans span (ctx : eval_ctx) :
+let get_non_marked_shared_loans _span (ctx : eval_ctx) :
     BorrowId.Set.t * NormSymbProj.Set.t =
   let non_marked_loans = ref BorrowId.Set.empty in
   let non_marked_projs = ref NormSymbProj.Set.empty in
@@ -75,10 +75,10 @@ let get_non_marked_shared_loans span (ctx : eval_ctx) :
       method! visit_ASymbolic env pm aproj =
         match aproj with
         | AProjLoans { proj; consumed; borrows } ->
-            (* For now we don't support those cases *)
-            [%sanity_check] span (consumed = []);
-            [%sanity_check] span (borrows = []);
-            if pm = PNone then
+            (* We ignore the projectors which have consumed values or borrows:
+               this is conservative (we only use the set of non marked loans
+               to eliminate markers) *)
+            if pm = PNone && consumed = [] && borrows = [] then
               let pred (r : region) =
                 match r with
                 | (RVar (Free _) | RStatic) as r' -> RegionSet.mem r' env
