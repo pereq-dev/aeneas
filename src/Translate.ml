@@ -400,10 +400,10 @@ let translate_crate_to_pure (crate : crate) (marked_ids : marked_ids) :
           (method_id : TraitMethodId.id)
           (bound_method : LlbcAst.trait_method Types.binder) =
         (* As for the function declarations above, we report the failure
-           and skip the method rather than aborting the whole translation:
-           this happens for instance with the methods of [Iterator] which
-           carry equality constraints on associated types (e.g.,
-           [Self: Iterator<Item = (A, B)>] in [unzip]). *)
+           and skip the method rather than aborting the whole translation.
+           Remark: the methods with equality constraints on associated types
+           (e.g., [Self: Iterator<Item = (A, B)>] in [Iterator::unzip]) were
+           already removed by {!PrePasses.filter_constrained_trait_methods}. *)
         try
           let sg =
             SymbolicToPureTypes.translate_flat_trait_method_sigs trans_ctx
