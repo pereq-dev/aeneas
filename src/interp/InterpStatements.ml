@@ -1099,6 +1099,21 @@ and eval_switch_with_join (config : config) (span : Meta.span)
         ~with_abs_conts:true Join ctx_to_join
     in
     [%ldebug "Joined ctx:\n" ^ eval_ctx_to_string joined_ctx];
+    (* Reduce the joined context, in the same way as we reduce the contexts
+       resulting from the branches before matching them with the joined
+       context (see [InterpJoin.match_ctx_with_target]). The join doesn't
+       merge the abstractions which are the same in all the branches (they
+       have no markers) but which were modified since [ctx0] (for instance,
+       because some of their borrows were ended): if we don't reduce them
+       here, they may get merged in a branch context but not in the joined
+       context, and the match fails. *)
+    let joined_ctx =
+      let fixed_aids = InterpJoinCore.compute_fixed_abs_ids ctx0 joined_ctx in
+      let fixed_dids = Contexts.ctx_get_dummy_var_ids ctx0 in
+      InterpReduceCollapse.reduce_ctx config span ~with_abs_conts:true Join
+        fixed_aids fixed_dids joined_ctx
+    in
+    [%ldebug "Joined ctx after reduce:\n" ^ eval_ctx_to_string joined_ctx];
     let ctx0_aids = env_get_abs_ids ctx0.env in
     [%ldebug "ctx0_aids:\n" ^ AbsId.Set.to_string None ctx0_aids];
 
