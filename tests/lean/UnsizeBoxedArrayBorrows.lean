@@ -430,38 +430,26 @@ def D.keys
   let o ←
     alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Option C))
       self.v x
-  match o with
-  | none =>
-    let ii ← alloc.vec.IntoIteratorVec.into_iter (alloc.vec.Vec.new C)
-    let v ← alloc.vec.CloneVec.clone core.clone.CloneUsize self.idx
-    let ii1 ← alloc.vec.IntoIteratorVec.into_iter v
-    let fm ←
-      core.iter.traits.iterator.Iterator.filter_map.default
-        (core.iter.traits.iterator.IteratorVecIntoIter Std.Usize)
-        D.keys.closure.Insts.CoreOpsFunctionFnMutTupleUsizeOptionShared1C ii1
-        (self, x)
-    core.iter.traits.iterator.Iterator.chain.default
-      (core.iter.traits.iterator.IteratorVecIntoIter C)
-      (core.iter.traits.collect.IntoIterator.Blanket
-      (core.iter.adapters.filter_map.FilterMap.Insts.CoreIterTraitsIteratorIterator
+  let first ←
+    match o with
+    | none => ok (alloc.vec.Vec.new C)
+    | some c =>
+      do
+      let y ← lift (Std.Array.to_slice (Array.make 1#usize [ c ]))
+      ok (alloc.slice.Slice.into_vec y)
+  let ii ← alloc.vec.IntoIteratorVec.into_iter first
+  let v ← alloc.vec.CloneVec.clone core.clone.CloneUsize self.idx
+  let ii1 ← alloc.vec.IntoIteratorVec.into_iter v
+  let fm ←
+    core.iter.traits.iterator.Iterator.filter_map.default
       (core.iter.traits.iterator.IteratorVecIntoIter Std.Usize)
-      D.keys.closure.Insts.CoreOpsFunctionFnMutTupleUsizeOptionShared1C)) ii fm
-  | some c =>
-    let y ← lift (Std.Array.to_slice (Array.make 1#usize [ c ]))
-    let ret := alloc.slice.Slice.into_vec y
-    let ii ← alloc.vec.IntoIteratorVec.into_iter ret
-    let v ← alloc.vec.CloneVec.clone core.clone.CloneUsize self.idx
-    let ii1 ← alloc.vec.IntoIteratorVec.into_iter v
-    let fm ←
-      core.iter.traits.iterator.Iterator.filter_map.default
-        (core.iter.traits.iterator.IteratorVecIntoIter Std.Usize)
-        D.keys.closure.Insts.CoreOpsFunctionFnMutTupleUsizeOptionShared1C ii1
-        (self, x)
-    core.iter.traits.iterator.Iterator.chain.default
-      (core.iter.traits.iterator.IteratorVecIntoIter C)
-      (core.iter.traits.collect.IntoIterator.Blanket
-      (core.iter.adapters.filter_map.FilterMap.Insts.CoreIterTraitsIteratorIterator
-      (core.iter.traits.iterator.IteratorVecIntoIter Std.Usize)
-      D.keys.closure.Insts.CoreOpsFunctionFnMutTupleUsizeOptionShared1C)) ii fm
+      D.keys.closure.Insts.CoreOpsFunctionFnMutTupleUsizeOptionShared1C ii1
+      (self, x)
+  core.iter.traits.iterator.Iterator.chain.default
+    (core.iter.traits.iterator.IteratorVecIntoIter C)
+    (core.iter.traits.collect.IntoIterator.Blanket
+    (core.iter.adapters.filter_map.FilterMap.Insts.CoreIterTraitsIteratorIterator
+    (core.iter.traits.iterator.IteratorVecIntoIter Std.Usize)
+    D.keys.closure.Insts.CoreOpsFunctionFnMutTupleUsizeOptionShared1C)) ii fm
 
 end unsize_boxed_array_borrows
