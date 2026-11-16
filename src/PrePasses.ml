@@ -669,6 +669,20 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
                 (* Check if the statements after the loop end with a return or a panic.
                    We output the statements with which to replace breaks.
                 *)
+                (* The statements after the loop may themselves contain
+                   returns (in the branches of an [if then else], for
+                   instance): as we move them inside the loop, we also replace
+                   those with breaks (the return value has already been
+                   written to the return variable, and the loop is followed by
+                   a return). We don't dive into the inner loops: their returns
+                   are not supported anyway. *)
+                let replace_returns_in_after =
+                  object
+                    inherit [_] map_statement
+                    method! visit_Loop _ loop = Loop loop
+                    method! visit_Return _ = Break 0
+                  end
+                in
                 let rec decompose_after (after : statement list) :
                     statement list =
                   match after with
@@ -679,7 +693,9 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
                       match st.kind with
                       | Return -> [ { st with kind = Break 0 } ]
                       | Panic _ | UnwindTerminate | UndefinedBehavior -> [ st ]
-                      | _ -> st :: decompose_after after)
+                      | _ ->
+                          replace_returns_in_after#visit_statement () st
+                          :: decompose_after after)
                 in
                 let after = decompose_after after in
                 let replace (st : statement) : statement list =
