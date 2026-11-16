@@ -417,6 +417,26 @@ let bound_borrows_loans_to_string (ctx : bs_ctx) (bound : bound_borrows_loans) :
     variable, in case it is used later. In case we ignore a free variable (we
     want to eliminate it) we register it in [fvar_to_none] for sanity purposes.
 *)
+(** Arrays and slices: the pure arrays and slices can't be destructured, so
+    we can't translate the patterns and expressions over their elements in the
+    continuations of the region abstractions (for instance, the input of
+    [Box::new([x])] where [x] is a shared borrow). When the elements don't
+    contain mutable borrows for the regions of the abstraction, they don't
+    give back anything: we ignore them. Otherwise, we raise an error. *)
+let check_array_or_slice_ignorable (span : Meta.span)
+    (type_infos : TypesAnalysis.type_infos) (keep_region : T.region -> bool)
+    (ty : T.ty) : bool =
+  match ty with
+  | T.TArray _ | T.TSlice _ ->
+      [%cassert] span
+        (not
+           (TypesUtils.ty_has_mut_borrow_for_region_in_pred type_infos
+              keep_region ty))
+        "Arrays and slices containing mutable borrows in region abstractions \
+         are not supported";
+      true
+  | _ -> false
+
 let eoutput_to_pat (ctx : bs_ctx) (fvar_to_texpr : texpr V.AbsFVarId.Map.t ref)
     (rids : T.region_set) (abs_level : abs_level) (output : V.tevalue) :
     bs_ctx * bound_borrows_loans * tpat =
@@ -496,6 +516,11 @@ let eoutput_to_pat (ctx : bs_ctx) (fvar_to_texpr : texpr V.AbsFVarId.Map.t ref)
                 in
                 (ctx, pat)
         end
+    | V.EAdt _
+      when check_array_or_slice_ignorable span type_infos keep_region output.ty
+      ->
+        if filter then (ctx, None)
+        else (ctx, Some (mk_ignored_pat (ctx_translate_fwd_ty ctx output.ty)))
     | V.EAdt { borrow_proj = _; variant_id; fields } -> begin
         let ctx, out =
           gtranslate_adt_fields ~project_borrows:true (tevalue_to_string ctx)
@@ -555,6 +580,10 @@ let tepat_to_tpat (ctx : bs_ctx) (fvar_to_texpr : texpr V.AbsFVarId.Map.t ref)
     | V.PBound ->
         (* Binders should have been opened *)
         [%internal_error] span
+    | V.PAdt _
+      when check_array_or_slice_ignorable span type_infos keep_region pat.ty ->
+        if filter then (ctx, None)
+        else (ctx, Some (mk_ignored_pat (ctx_translate_fwd_ty ctx pat.ty)))
     | V.PAdt (variant_id, fields) -> begin
         (* Note that the [project_borrows] field doesn't matter *)
         let project_borrows = true in
@@ -741,6 +770,15 @@ let einput_to_texpr (ctx : bs_ctx) (ectx : C.eval_ctx) (rids : T.region_set)
               in
               (ctx, can_fail, e)
         end
+    | V.EAdt _
+      when check_array_or_slice_ignorable span ctx.type_ctx.type_infos
+             (fun (r : T.region) ->
+               match r with
+               | (T.RVar (Free _) | T.RStatic) as r' -> T.RegionSet.mem r' rids
+               | _ -> false)
+             input.ty ->
+        [%ldebug "array or slice: ignored"];
+        (ctx, false, None)
     | V.EAdt { borrow_proj = _; variant_id; fields } -> begin
         [%ldebug "adt"];
         let ctx, out =
