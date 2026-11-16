@@ -561,6 +561,18 @@ let evaluate_function_symbolic_synthesize_backward_from_return (config : config)
   (* Apply *)
   cc return_expr
 
+(** Small helper: does the region group [gid] of an instantiated signature
+    appear in a mutable borrow of the inputs or the output? If not, its backward
+    function has no inputs and no outputs, and is filtered by the translation to
+    pure. *)
+let region_group_has_mut_borrows (ctx : eval_ctx) (inst_sg : inst_fun_sig)
+    (gid : RegionGroupId.id) : bool =
+  let rg = RegionGroupId.nth inst_sg.regions_hierarchy gid in
+  let regions = RegionSet.of_list rg.regions in
+  List.exists
+    (ty_has_mut_borrow_for_region_in_set ctx.type_ctx.type_infos regions)
+    (inst_sg.output :: inst_sg.inputs)
+
 (** Evaluate a function with the symbolic interpreter.
 
     We return:
@@ -647,7 +659,25 @@ let evaluate_function_symbolic (synthesize : bool) (decls_ctx : decls_ctx)
         in
         let back_el =
           RegionGroupId.mapi
-            (fun gid _ -> (gid, cc_pop (finish_back_eval gid)))
+            (fun gid _ ->
+              if region_group_has_mut_borrows ctx inst_sg gid then
+                (gid, cc_pop (finish_back_eval gid))
+              else
+                (* The backward function of a region group which doesn't
+                   appear in any mutable borrow of the signature has no
+                   inputs and no outputs: it is filtered when translating
+                   to pure (see [compute_back_tys]). We thus don't
+                   synthesize it: this is not only an optimization, because
+                   synthesizing it may fail. This is in particular the case
+                   for the [call]/[call_mut]/[call_once] methods of closures:
+                   Charon gives distinct regions to the input and output
+                   borrows of closure signatures, without the outlives
+                   constraints between them, so ending the region group
+                   of the output requires ending the (non-endable) region
+                   group of the input. Note that the shared borrows have
+                   been checked by rustc: we only lose some redundant
+                   checks. *)
+                (gid, cc_pop (SA.Return (ctx, None))))
             regions_hierarchy
         in
         let back_el = RegionGroupId.Map.of_list back_el in
