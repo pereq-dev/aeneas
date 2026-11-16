@@ -3126,8 +3126,8 @@ let erase_fn_def_regions (crate : crate) : crate =
   in
   visitor#visit_crate () crate
 
-(** Replace the erased regions in the signatures of the functions which have
-    exactly one region parameter with this region parameter.
+(** Replace the erased regions in the signatures of the functions with a region
+    parameter.
 
     When it lifts the associated types to type parameters, Charon erases the
     regions of the (normalized) associated types appearing in the signatures.
@@ -3141,35 +3141,93 @@ let erase_fn_def_regions (crate : crate) : crate =
                                      &'_ u32, option::Iter<'_, u32>>
     ]}
     The symbolic interpreter can't introduce abstractions for erased regions.
+
     When the signature has a single region parameter, any region in the
     signature is either this parameter, ['static] or a locally bound region, so
     using the region parameter is a sound over-approximation (the values are
-    considered to borrow from the inputs). Signatures with several region
-    parameters are left unchanged. *)
+    considered to borrow from the inputs).
+
+    When the signature has several region parameters, we use the shortest of
+    the region parameters appearing in the inputs, that is the region parameter
+    which is outlived by all the other region parameters appearing in the
+    inputs, according to the outlives predicates of the signature (Charon
+    includes the implied bounds, e.g. ['a: 'b] for [&'b T<'a>]). For instance,
+    [fn leaves<'a, 'b>(&'b AbDiff<'a>) -> impl Iterator<Item = &L>] uses ['b].
+    The values of the output can only borrow from the inputs (or be
+    ['static]), so their regions outlive this region: considering that they
+    live only as long as this region is again an over-approximation. If there
+    is no such region, the signature is left unchanged. *)
 let fill_erased_sig_regions (crate : crate) : crate =
+  let fill_with (f : fun_decl) (rid : RegionId.id) : fun_decl =
+    let has_erased = ref false in
+    let visitor =
+      object
+        inherit [_] map_ty
+
+        method! visit_RErased _ =
+          has_erased := true;
+          RVar (Free rid)
+      end
+    in
+    let signature = visitor#visit_fun_sig () f.signature in
+    if !has_erased then begin
+      [%ltrace
+        let fmt = Print.crate_to_fmt_env crate in
+        "Filled the erased regions in the signature of "
+        ^ Print.name_to_string fmt f.item_meta.name];
+      { f with signature }
+    end
+    else f
+  in
+  (* The shortest region parameter among the ones appearing in the inputs *)
+  let shortest_input_region (f : fun_decl) : RegionId.id option =
+    let input_regions = ref RegionId.Set.empty in
+    let visitor =
+      object
+        inherit [_] iter_ty
+
+        method! visit_RVar _ var =
+          match var with
+          | Free rid -> input_regions := RegionId.Set.add rid !input_regions
+          | Bound _ -> ()
+      end
+    in
+    List.iter (visitor#visit_ty ()) f.signature.inputs;
+    let input_regions = RegionId.Set.elements !input_regions in
+    (* The outlives relation between the region parameters *)
+    let edges =
+      List.filter_map
+        (fun (b : outlives_pred region_binder) ->
+          match (b.binder_regions, b.binder_value) with
+          | [], (RVar (Free long), RVar (Free short)) -> Some (long, short)
+          | _ -> None)
+        f.generics.outlives
+    in
+    (* [outlives long short]: reflexive-transitive closure *)
+    let rec outlives (visited : RegionId.Set.t) long short =
+      long = short
+      || List.exists
+           (fun (l, s) ->
+             l = long
+             && (not (RegionId.Set.mem s visited))
+             && outlives (RegionId.Set.add s visited) s short)
+           edges
+    in
+    List.find_opt
+      (fun r ->
+        List.for_all
+          (fun r' -> outlives (RegionId.Set.singleton r') r' r)
+          input_regions)
+      input_regions
+  in
   let fill (f : fun_decl) : fun_decl =
     match f.generics.regions with
-    | [ rp ] ->
-        let has_erased = ref false in
-        let visitor =
-          object
-            inherit [_] map_ty
-
-            method! visit_RErased _ =
-              has_erased := true;
-              RVar (Free rp.index)
-          end
-        in
-        let signature = visitor#visit_fun_sig () f.signature in
-        if !has_erased then begin
-          [%ltrace
-            let fmt = Print.crate_to_fmt_env crate in
-            "Filled the erased regions in the signature of "
-            ^ Print.name_to_string fmt f.item_meta.name];
-          { f with signature }
-        end
-        else f
-    | _ -> f
+    | [] -> f
+    | [ rp ] -> fill_with f rp.index
+    | _ -> (
+        match shortest_input_region f with
+        | None -> f
+        | Some rid -> fill_with f rid)
   in
   { crate with fun_decls = FunDeclId.Map.map fill crate.fun_decls }
 

@@ -43,6 +43,7 @@ package «tests» {}
 @[default_target] lean_lib Dyn
 @[default_target] lean_lib DynamicSize
 @[default_target] lean_lib ErasedSigRegions
+@[default_target] lean_lib ErasedSigRegionsMulti
 @[default_target] lean_lib ExternalNames
 @[default_target] lean_lib ExternalNamesModel
 @[default_target] lean_lib ExternalNamesSplit
