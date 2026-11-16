@@ -586,6 +586,7 @@ let region_group_has_mut_borrows (ctx : eval_ctx) (inst_sg : inst_fun_sig)
 let evaluate_function_symbolic (synthesize : bool) (decls_ctx : decls_ctx)
     (marked_ids : marked_ids) (fdef : fun_decl) :
     symbolic_value list * SA.expr option =
+  Config.reset_recovered_joins ();
   (* Debug *)
   let span = fdef.item_meta.span in
   let name_to_string () =

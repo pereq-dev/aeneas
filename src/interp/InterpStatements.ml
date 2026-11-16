@@ -904,12 +904,13 @@ and eval_switch_raw (config : config) (span : Meta.span) (data : switch_data)
               | [ e_true; e_false ] -> cf_bool (e_true, e_false)
               | _ -> [%internal_error] span
             in
-            if join then
+            if join then (
               try eval_switch_with_join config span cc ctx0 ctx_resl
               with Errors.RFailure ->
+                Config.incr_recovered_joins ();
                 (* If the join threw a recoverable error we do not join
                    and simply duplicate the code *)
-                (ctx_resl, cc)
+                (ctx_resl, cc))
             else (ctx_resl, cc)
         | VLiteral (VScalar sv), TScalar (TInteger _ as int_ty) ->
             (* Sanity check *)
@@ -961,13 +962,14 @@ and eval_switch_raw (config : config) (span : Meta.span) (data : switch_data)
               cf_int (el, e_otherwise)
             in
             let cf = cc_comp cc cf in
-            if join then
+            if join then (
               (* Join the contexts *)
               try eval_switch_with_join config span cf ctx0 resl
               with Errors.RFailure ->
+                Config.incr_recovered_joins ();
                 (* If the join threw a recoverable error we do not join
                    and simply duplicate the code *)
-                (resl, cf)
+                (resl, cf))
             else
               (* Do not join the contexts: compose the continuations and continue *)
               (resl, cf)
@@ -1021,11 +1023,13 @@ and eval_switch_raw (config : config) (span : Meta.span) (data : switch_data)
             let ctx_resl, cf = comp_seqs __FILE__ __LINE__ span resl in
             let cc = cc_comp cf_expand cf in
             if join then (* Join the contexts *)
+              (
               try eval_switch_with_join config span cc ctx0 ctx_resl
               with Errors.RFailure ->
+                Config.incr_recovered_joins ();
                 (* If the join threw a recoverable error we do not join
                    and simply duplicate the code *)
-                (ctx_resl, cc)
+                (ctx_resl, cc))
             else
               (* Compose the continuations *)
               (ctx_resl, cc)
@@ -1095,7 +1099,8 @@ and eval_switch_with_join (config : config) (span : Meta.span)
        it requires supporting some unsupported case) it is possible to recover
        from it, in which case we simply duplicate the code after the switch *)
     let _, joined_ctx =
-      InterpJoin.join_ctxs_list config span ~recoverable:!Config.recover_joins
+      InterpJoin.join_ctxs_list config span
+        ~recoverable:(Config.can_recover_join ())
         ~with_abs_conts:true Join ctx_to_join
     in
     [%ldebug "Joined ctx:\n" ^ eval_ctx_to_string joined_ctx];
@@ -1167,7 +1172,8 @@ and eval_switch_with_join (config : config) (span : Meta.span)
       let (_, ctx, output_values, output_abs), cf =
         InterpJoin.match_ctx_with_target config span WithCont fixed_aids
           fixed_dids output_abs_ids output_svalue_ids
-          ~recoverable:!Config.recover_joins joined_ctx ctx
+          ~recoverable:(Config.can_recover_join ())
+          joined_ctx ctx
       in
 
       let reorder_output_abs (map : abs AbsId.Map.t) (absl : abs_id list) :

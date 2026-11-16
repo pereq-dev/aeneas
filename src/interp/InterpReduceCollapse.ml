@@ -471,8 +471,9 @@ exception AbsToMerge of abs_id * abs_id
 
     [sequence]: we save the sequence of merges there, in reverse order (the last
     merges are pushed at the front). *)
-let repeat_iter_borrows_merge (span : Meta.span) (fixed_abs_ids : AbsId.Set.t)
-    (abs_kind : abs_kind) ~(can_end : bool) ~(with_abs_conts : bool)
+let repeat_iter_borrows_merge ?(recoverable : bool = false) (span : Meta.span)
+    (fixed_abs_ids : AbsId.Set.t) (abs_kind : abs_kind) ~(can_end : bool)
+    ~(with_abs_conts : bool)
     (sequence : (abs_id * abs_id * abs_id) list ref option)
     (merge_funs : merge_duplicates_funcs option)
     (iter : ctx_with_info -> ('a -> unit) -> unit)
@@ -484,7 +485,9 @@ let repeat_iter_borrows_merge (span : Meta.span) (fixed_abs_ids : AbsId.Set.t)
       not (AbsId.Set.mem id fixed_abs_ids)
     in
     let explore (abs : abs) = is_fresh_abs_id abs.abs_id in
-    let info = compute_abs_borrows_loans_maps span explore ctx ctx.env in
+    let info =
+      compute_abs_borrows_loans_maps ~recoverable span explore ctx ctx.env
+    in
     { ctx; info }
   in
   let ctx = to_ctx_with_info ctx in
@@ -695,7 +698,8 @@ let convert_fresh_dummy_values_to_abstractions (span : Meta.span)
     {[
       abs@2 { MB l1 }
     ]} *)
-let reduce_ctx_with_markers (merge_funs : merge_duplicates_funcs option)
+let reduce_ctx_with_markers ?(recoverable : bool = false)
+    (merge_funs : merge_duplicates_funcs option)
     (sequence : (abs_id * abs_id * abs_id) list ref option)
     ~(with_abs_conts : bool) (span : Meta.span) (fresh_abs_kind : abs_kind)
     (fixed_abs_ids : AbsId.Set.t) ?(fixed_dids : DummyVarId.Set.t option = None)
@@ -795,8 +799,9 @@ let reduce_ctx_with_markers (merge_funs : merge_duplicates_funcs option)
 
     (* Iterate over the loans and merge the abstractions *)
     let iter_merge (ctx : eval_ctx) : eval_ctx =
-      repeat_iter_borrows_merge span fixed_abs_ids fresh_abs_kind ~can_end
-        ~with_abs_conts sequence merge_funs iterate_loans merge_policy ctx
+      repeat_iter_borrows_merge ~recoverable span fixed_abs_ids fresh_abs_kind
+        ~can_end ~with_abs_conts sequence merge_funs iterate_loans merge_policy
+        ctx
   end in
   (* Instantiate the functor for the concrete borrows and loans *)
   let module IterMergeConcrete =
@@ -870,7 +875,7 @@ let reduce_ctx config (span : Meta.span)
     {[
       abs@2 { MB l0 _, ML l1, ML l2 }
     ]} *)
-let collapse_ctx_collapse (span : Meta.span)
+let collapse_ctx_collapse ?(recoverable : bool = false) (span : Meta.span)
     (sequence : (abs_id * abs_id * abs_id) list ref option)
     (fresh_abs_kind : abs_kind) ~(with_abs_conts : bool)
     (merge_funs : merge_duplicates_funcs) (ctx : eval_ctx) : eval_ctx =
@@ -998,8 +1003,9 @@ let collapse_ctx_collapse (span : Meta.span)
 
     (* Iterate and merge *)
     let iter_merge (ctx : eval_ctx) : eval_ctx =
-      repeat_iter_borrows_merge span fixed_aids fresh_abs_kind ~can_end
-        ~with_abs_conts sequence (Some merge_funs) iter merge_policy ctx
+      repeat_iter_borrows_merge ~recoverable span fixed_aids fresh_abs_kind
+        ~can_end ~with_abs_conts sequence (Some merge_funs) iter merge_policy
+        ctx
   end in
   (* Instantiate the functor for concrete loans and borrows *)
   let module IterMergeConcrete =
@@ -1099,7 +1105,7 @@ let eval_ctx_has_markers (ctx : eval_ctx) : bool =
 
     At the end of the second step, all markers should have been removed from the
     resulting environment. *)
-let collapse_ctx_aux config (span : Meta.span)
+let collapse_ctx_aux ?(recoverable : bool = false) config (span : Meta.span)
     (sequence : (abs_id * abs_id * abs_id) list ref option)
     (shared_borrows_seq :
       (abs_id * int * proj_marker * borrow_or_proj * ty) list ref option)
@@ -1122,13 +1128,13 @@ let collapse_ctx_aux config (span : Meta.span)
   [%ldebug "fixed_aids: " ^ AbsId.Set.to_string None fixed_aids];
 
   let ctx =
-    reduce_ctx_with_markers (Some merge_funs) sequence span ~with_abs_conts
-      fresh_abs_kind fixed_aids ctx0
+    reduce_ctx_with_markers ~recoverable (Some merge_funs) sequence span
+      ~with_abs_conts fresh_abs_kind fixed_aids ctx0
   in
   [%ldebug "ctx after reduce:\n" ^ eval_ctx_to_string ctx];
   let ctx =
-    collapse_ctx_collapse span ~with_abs_conts sequence fresh_abs_kind
-      merge_funs ctx
+    collapse_ctx_collapse ~recoverable span ~with_abs_conts sequence
+      fresh_abs_kind merge_funs ctx
   in
   [%ldebug "ctx after reduce and collapse:\n" ^ eval_ctx_to_string ctx];
 
@@ -1379,8 +1385,8 @@ let collapse_ctx config (span : Meta.span)
       ~with_abs_conts ctx
   in
   try
-    collapse_ctx_aux config span ~with_abs_conts sequence shared_borrows_seq
-      fresh_abs_kind merge_funs ctx
+    collapse_ctx_aux ~recoverable config span ~with_abs_conts sequence
+      shared_borrows_seq fresh_abs_kind merge_funs ctx
   with ValueMatchFailure _ -> [%internal_error] span
 
 let add_shared_borrows (span : Meta.span)
