@@ -955,6 +955,99 @@ let eval_unary_op_symbolic (config : config) (span : Meta.span) (unop : unop)
           in
           (Ok output, ctx, cc_comp cc cf)
       | _ -> [%craise] span "Unsupported cast to a dynamic trait")
+  | Cast (CastUnsize (ty1, _, _))
+    when ty_has_regions_in_pred_aux None
+           (function
+             | RErased | RBody _ -> true
+             | _ -> false)
+           ty1
+         && ty_is_box v.ty
+         && ty_is_array (ty_as_box v.ty)
+         && ty_is_box ty1
+         && ty_is_slice (ty_as_box ty1) ->
+      (* Cast from a boxed array to a boxed slice, where the elements contain
+         borrows: for instance, [vec![x]] where [x : &T] casts the output of
+         [Box::new([x])] from [Box<[&T; 1]>] to [Box<[&T]>].
+
+         The target type comes from the function body: its regions are body
+         regions, which we can't use for the type of a symbolic value. We
+         treat the cast like a call to a function of signature
+         [fn<'r>(Box<[&'r T; N]>) -> Box<[&'r T]>], restricted to shared
+         borrows (similarly to the cast to [&dyn Trait] above): we introduce
+         a fresh region ['r] and a region abstraction which contains the
+         borrows of the input (projected on ['r]) and the loans of the output
+         (a fresh symbolic value). Ending ['r] (which must happen before
+         ending any of the borrows of the input) invalidates the output. As
+         the borrows are shared, the abstraction doesn't give back anything:
+         it has no effect on the translation. *)
+      let ty0 = v.ty in
+      [%ltrace
+        "boxed array to slice cast with borrows:" ^ "\n- ty0: "
+        ^ ty_to_string ctx ty0 ^ "\n- ty1: " ^ ty_to_string ctx ty1
+        ^ "\n- v: " ^ tvalue_to_string ctx v];
+      [%cassert] span
+        (not
+           (TypesAnalysis.analyze_ty (Some span) ctx.type_ctx.type_infos ty1)
+             .contains_mut_borrow)
+        "Unsized cast of an array containing mutable borrows: unimplemented \
+         case";
+      (* Sanity check *)
+      let _ = cast_unsize_to_modified_fields span ctx ty0 ty1 in
+      (* Introduce a fresh region and the types of the input and output *)
+      let rid = ctx.fresh_region_id () in
+      let r = RVar (Free rid) in
+      let replace_regions ty =
+        let visitor =
+          object
+            inherit [_] map_ty
+            method! visit_RErased _ = r
+            method! visit_RBody _ _ = r
+          end
+        in
+        visitor#visit_ty () ty
+      in
+      let ty0_r = replace_regions ty0 in
+      let ty1_r = replace_regions ty1 in
+      let regions = RegionSet.singleton r in
+      (* The output value *)
+      let res_sv = mk_fresh_symbolic_value span ctx ty1_r in
+      (* The region abstraction *)
+      let input_av =
+        InterpProjectors.apply_proj_borrows span true ctx regions v ty0_r
+      in
+      let output_av =
+        mk_aproj_loans_value_from_symbolic_value ctx.type_ctx.type_infos
+          regions res_sv ty1_r
+      in
+      let abs =
+        {
+          abs_id = ctx.fresh_abs_id ();
+          kind = CopySymbolicValue;
+          can_end = true;
+          parents = AbsId.Set.empty;
+          regions = { owned = regions };
+          ended_subabs = AbsLevelSet.empty;
+          avalues = [ input_av; output_av ];
+          (* The values don't give back anything (see the case of
+             [CopySymbolicValue] in [copy_value]) *)
+          cont =
+            Some
+              {
+                input = Some (mk_eignored None mk_unit_ty);
+                output = Some { value = EIgnored None; ty = ty0_r };
+              };
+        }
+      in
+      let ctx = { ctx with env = EAbs abs :: ctx.env } in
+      [%ltrace "- new abs:\n" ^ abs_to_string span ctx abs];
+      (* Synthesize the symbolic AST *)
+      let cc =
+        cc_comp cc
+          (synthesize_unary_op span ctx unop v
+             (mk_opt_place_from_op span op ctx)
+             res_sv None)
+      in
+      (Ok (mk_tvalue_from_symbolic_value res_sv), ctx, cc)
   | Cast (CastUnsize (ty1, MetaVTableUpcast fields, _)) ->
       let ty0 = v.ty in
       (* Casting a dyn trait to a dyn trait *)
