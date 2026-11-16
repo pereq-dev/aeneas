@@ -117,6 +117,7 @@ package «tests» {}
 @[default_target] lean_lib PoloniusList
 @[default_target] lean_lib Print
 @[default_target] lean_lib Range
+@[default_target] lean_lib ReborrowSharedNestedSymbolic
 @[default_target] lean_lib RemConcrete
 @[default_target] lean_lib RenameAttribute
 @[default_target] lean_lib RoundtripLib

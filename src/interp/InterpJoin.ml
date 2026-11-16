@@ -59,10 +59,25 @@ let reborrow_ashared_loans (span : Meta.span) (loop_id : LoopId.id option)
           (fun r -> if RegionSet.mem (RVar (Free r)) rids then nrid else r);
         ssubst =
           (fun id ->
-            let nid = ctx.fresh_symbolic_value_id () in
             let sv = SymbolicValueId.Map.find id absl_id_maps.sids_to_values in
-            sid_subst := (nid, sv) :: !sid_subst;
-            nid);
+            if
+              ty_has_borrows (Some span) ctx.type_ctx.type_infos sv.sv_ty
+              && not
+                   (ty_has_regions_in_set ctx.type_ctx.type_infos rids
+                      sv.sv_ty)
+            then
+              (* The symbolic value contains borrows (nested borrows below
+                 the shared borrow) which don't belong to the regions of the
+                 abstraction: a fresh symbolic value would have no
+                 projectors for those borrows, and the loans would be lost
+                 when expanding it. We keep the same symbolic value (its
+                 type is unchanged), as when copying a shared value which
+                 contains shared borrows. *)
+              id
+            else
+              let nid = ctx.fresh_symbolic_value_id () in
+              sid_subst := (nid, sv) :: !sid_subst;
+              nid);
         sbsubst = (fun _ -> ctx.fresh_shared_borrow_id ());
       }
       v
