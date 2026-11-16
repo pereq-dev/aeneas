@@ -498,10 +498,20 @@ let translate_crate_to_pure (crate : crate) (marked_ids : marked_ids) :
                 if !Config.diagnose_translation then Unix.gettimeofday ()
                 else 0.0
               in
+              let trace = Sys.getenv_opt "AENEAS_TRACE_FUNS" <> None in
+              let tstart = Unix.gettimeofday () in
+              if trace then
+                Printf.eprintf "[trace] start %s (rank %d)\n%!"
+                  (name_to_string trans_ctx x.item_meta.name)
+                  rank;
               let f =
                 translate_function_to_pure trans_ctx marked_ids type_decls_map
                   global_decls_map fun_sigs x
               in
+              if trace then
+                Printf.eprintf "[trace] end %s (%.1fs)\n%!"
+                  (name_to_string trans_ctx x.item_meta.name)
+                  (Unix.gettimeofday () -. tstart);
               if !Config.diagnose_translation then begin
                 let elapsed = Unix.gettimeofday () -. start in
                 let fname = name_to_string trans_ctx x.item_meta.name in
