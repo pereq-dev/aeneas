@@ -1961,8 +1961,9 @@ let ended_shared_loan_only_static_borrows (ctx : eval_ctx) (sv : tvalue)
       true
   | _ -> false
 
-let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
-    ~(destructure_shared_values : bool) (ctx : eval_ctx) (abs0 : abs) : abs =
+let destructure_abs ?(recoverable : bool = false) (span : Meta.span)
+    (abs_kind : abs_kind) ~(can_end : bool) ~(destructure_shared_values : bool)
+    (ctx : eval_ctx) (abs0 : abs) : abs =
   [%ltrace "- abs:\n" ^ abs_to_string span ctx abs0];
   (* Accumulator to store the destructured values *)
   let avalues = ref [] in
@@ -2165,8 +2166,10 @@ let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
     | VBorrow _ ->
         (* We don't support nested borrows for now: this happens when joining
            contexts where a shared value borrowed from the inputs contains
-           borrows (e.g., matching on [&Option<&T>] before a join) *)
-        [%craise] span
+           borrows (e.g., matching on [&Option<&T>] before a join). The
+           failure is recoverable in the joins after a branching: we then
+           don't join (see [Config.recover_joins]). *)
+        [%craise_recover] recoverable span
           "Nested borrows are not supported yet: borrow inside a shared value \
            in a region abstraction"
     | VLoan lc -> (

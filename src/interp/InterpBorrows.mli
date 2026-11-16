@@ -140,8 +140,12 @@ val promote_reserved_mut_borrow :
      }
      {- [ctx] }
      {- [abs] }
-    } *)
+    }
+
+    If [recoverable] is [true], the unsupported cases of nested borrows raise a
+    recoverable failure (see {!Errors.craise_recover}). *)
 val destructure_abs :
+  ?recoverable:bool ->
   Meta.span ->
   abs_kind ->
   can_end:bool ->

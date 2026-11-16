@@ -848,7 +848,7 @@ let join_ctxs (span : Meta.span) (fresh_abs_kind : abs_kind)
          Note that we destructure the fresh abstractions - TODO: make the merge more
          general *)
       let destructure_abs ctx =
-        destructure_abs span fresh_abs_kind ~can_end:true
+        destructure_abs ~recoverable span fresh_abs_kind ~can_end:true
           ~destructure_shared_values:true ctx
       in
       let add_marker ctx (pm : proj_marker) (ee : env_elem) : env_elem list =
