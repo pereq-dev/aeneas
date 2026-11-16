@@ -101,4 +101,19 @@ def dyn_closure.closure.Insts.CoreOpsFunctionFnTupleU32U32.call
   := do
   ok tupled_args
 
+/-- [dyn::shorten_dyn_lifetime]:
+    Source: 'tests/src/dyn.rs', lines 57:0-59:1 -/
+def shorten_dyn_lifetime
+  (x : Dyn (fun _dyn => Trait _dyn)) :
+  RustM (Dyn (fun _dyn => Trait _dyn))
+  := do
+  ok x
+
+/-- [dyn::dyn_some]:
+    Source: 'tests/src/dyn.rs', lines 61:0-65:1 -/
+def dyn_some
+  (x : Std.U32) : RustM (Option (Dyn (fun _dyn => Trait _dyn))) := do
+  let y := Dyn.mk _ U32.Insts.DynTrait 0#u32
+  ok (some y)
+
 end dyn

@@ -50,3 +50,16 @@ trait Trivial {}
 fn dyn_closure(_: impl Trivial) {
     let f = |x: u32| -> u32 { x };
 }
+
+// Upcast between `dyn` types which only differ in their lifetime bound (the
+// vtable is unchanged): this is what `thiserror` generates for `#[source]` /
+// `#[from]` fields in `Error::source`.
+fn shorten_dyn_lifetime<'a>(x: &'a (dyn Trait + 'static)) -> &'a (dyn Trait + 'a) {
+    x
+}
+
+fn dyn_some<'a>(x: &'a u32) -> Option<&'a (dyn Trait + 'a)> {
+    let y: &'a (dyn Trait + 'static) = &0u32;
+    let _ = x;
+    Some(y as &'a (dyn Trait + 'a))
+}
