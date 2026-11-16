@@ -571,8 +571,36 @@ module MakeMatcher (M : PrimMatcher) : Matcher = struct
             [%ldebug "mut loans: matched children values"];
             M.match_amut_loans match_rec ctx0 ctx1 v0.ty pm0 id0 av0 v1.ty pm1
               id1 av1 ty av
-        | AIgnoredMutLoan _, AIgnoredMutLoan _
-        | AIgnoredSharedLoan _, AIgnoredSharedLoan _ ->
+        | AEndedSharedLoan (sv0, child0), AEndedSharedLoan (sv1, child1) ->
+            (* Ended shared loans remain in the abstractions which are not
+               ended yet, for instance in the abstraction of a call to
+               [Iterator::next] before a loop over the same iterator, whose
+               output (a shared borrow) has been consumed. Such an
+               abstraction typically appears unchanged in the two contexts.
+               We only support the case where the shared values don't contain
+               borrows: the shared value is then simply a "regular" value,
+               which we match as such. *)
+            [%ldebug "ended shared loans"];
+            [%cassert_recover] M.recover M.span
+              ((not
+                  (ValuesUtils.value_has_borrows (Some M.span)
+                     ctx0.type_ctx.type_infos sv0.value))
+              && not
+                   (ValuesUtils.value_has_borrows (Some M.span)
+                      ctx1.type_ctx.type_infos sv1.value))
+              "Unimplemented: ended shared loans whose shared value contains \
+               borrows";
+            let sv = match_rec sv0 sv1 in
+            let child = match_arec child0 child1 in
+            { value = ALoan (AEndedSharedLoan (sv, child)); ty }
+        | AIgnoredSharedLoan child0, AIgnoredSharedLoan child1 ->
+            (* With nested borrows, for instance in the abstraction of a call
+               returning a [&'a &'b T] (in the region abstraction for ['a],
+               the inner loan is ignored). We match the children. *)
+            [%ldebug "ignored shared loans"];
+            let child = match_arec child0 child1 in
+            { value = ALoan (AIgnoredSharedLoan child); ty }
+        | AIgnoredMutLoan _, AIgnoredMutLoan _ ->
             (* Those should have been filtered when destructuring the abstractions -
                they are necessary only when there are nested borrows *)
             [%craise_recover] M.recover M.span "Unreachable"
