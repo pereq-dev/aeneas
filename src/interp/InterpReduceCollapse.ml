@@ -993,6 +993,17 @@ let reduce_ctx config (span : Meta.span)
     {[
       abs@2 { MB l0 _, ML l1, ML l2 }
     ]} *)
+(** The set of abstractions which are frozen or which don't contain markers:
+    those are left unchanged by the collapse. *)
+let ctx_get_frozen_or_no_markers_abs_set (ctx : eval_ctx) : AbsId.Set.t =
+  let frozen = ctx_get_frozen_abs_set ctx in
+  let no_markers =
+    List.filter_map
+      (fun (abs : abs) -> if abs_has_markers abs then None else Some abs.abs_id)
+      (AbsId.Map.values (ctx_get_abs ctx))
+  in
+  AbsId.Set.add_list no_markers frozen
+
 let collapse_ctx_collapse (span : Meta.span)
     (sequence : (abs_id * abs_id * abs_id) list ref option)
     (fresh_abs_kind : abs_kind) ~(with_abs_conts : bool)
@@ -1010,7 +1021,11 @@ let collapse_ctx_collapse (span : Meta.span)
     | PRight -> PLeft
   in
 
-  let fixed_aids = ctx_get_frozen_abs_set ctx in
+  (* We only merge abstractions containing markers (we look for elements with
+     complementary markers): we do not need to explore the abstractions which
+     are frozen or which don't have markers (note that we can't explore some of
+     them: see {!ctx_has_borrows_in_shared_loans_of_marked_abs}). *)
+  let fixed_aids = ctx_get_frozen_or_no_markers_abs_set ctx in
 
   (* Merge all the mergeable abs where the same element is present in both abs,
      but with left and right markers respectively.
@@ -1229,18 +1244,8 @@ let collapse_ctx_aux config (span : Meta.span)
     (fresh_abs_kind : abs_kind) ~(with_abs_conts : bool)
     (merge_funs : merge_duplicates_funcs) (ctx0 : eval_ctx) : eval_ctx =
   [%ldebug "ctx0:\n" ^ eval_ctx_to_string ctx0];
-  let fixed_aids =
-    (* We forbid modifying the abs which are frozen or which don't have any markers *)
-    let frozen = ctx_get_frozen_abs_set ctx0 in
-    let abs = AbsId.Map.values (ctx_get_abs ctx0) in
-    let no_markers =
-      List.filter_map
-        (fun (abs : abs) ->
-          if abs_has_markers abs then None else Some abs.abs_id)
-        abs
-    in
-    AbsId.Set.add_list no_markers frozen
-  in
+  (* We forbid modifying the abs which are frozen or which don't have any markers *)
+  let fixed_aids = ctx_get_frozen_or_no_markers_abs_set ctx0 in
 
   [%ldebug "fixed_aids: " ^ AbsId.Set.to_string None fixed_aids];
 
@@ -1446,16 +1451,24 @@ let merge_into_first_abstraction (span : Meta.span) (abs_kind : abs_kind)
   InterpAbs.merge_into_first_abstraction span abs_kind ~can_end ~with_abs_conts
     (Some merge_funs) ctx aid0 aid1
 
-(** Check whether a non-frozen region abstraction contains a shared loan whose
-    shared value contains concrete borrows.
+(** Check whether a region abstraction which may be modified by the collapse
+    (i.e., which is not frozen and contains markers) contains a shared loan
+    whose shared value contains concrete borrows.
 
     The collapse doesn't support this case: when computing the maps from
     abstractions to borrows/loans (see
     {!InterpMatchCtxs.compute_abs_borrows_loans_maps}) we can't register such
     borrows. We use this function to fail early with a recoverable error in
-    {!collapse_ctx}. *)
-let ctx_has_borrows_in_shared_loans_of_non_frozen_abs (ctx : eval_ctx) : bool =
-  let frozen = ctx_get_frozen_abs_set ctx in
+    {!collapse_ctx}.
+
+    Note that the collapse never explores nor modifies the abstractions without
+    markers (see {!collapse_ctx_aux}): we can safely ignore them. This is
+    important for loops which take as input a shared borrow of a value
+    containing borrows (e.g., [&self] where [self : &Foo<'a>] contains a
+    reference): the region abstraction introduced for this shared borrow when
+    computing the loop fixed point contains such a shared loan, but no markers. *)
+let ctx_has_borrows_in_shared_loans_of_marked_abs (ctx : eval_ctx) : bool =
+  let frozen = ctx_get_frozen_or_no_markers_abs_set ctx in
   let has_borrows =
     object
       inherit [_] iter_tvalue
@@ -1494,7 +1507,7 @@ let collapse_ctx config (span : Meta.span)
      error is recoverable (if it is allowed, the caller can then decide not to
      join, for instance by duplicating the code after a branching). *)
   [%cassert_recover] recoverable span
-    (not (ctx_has_borrows_in_shared_loans_of_non_frozen_abs ctx))
+    (not (ctx_has_borrows_in_shared_loans_of_marked_abs ctx))
     "Joining region abstractions containing shared loans whose shared value \
      contains borrows is not supported yet";
   let merge_funs =
