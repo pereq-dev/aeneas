@@ -120,9 +120,13 @@ let apply_symbolic_expansion_to_target_aevalues (span : Meta.span)
             (* We should never expand a symbolic value which has consumed given
                back values (because then it means the symbolic value was consumed
                by region abstractions, and is thus inaccessible: such a value can't
-               be expanded)
+               be expanded). Other symbolic values may have consumed given
+               back values (e.g., an iterator adapter consumed by another one):
+               we leave them unchanged.
             *)
-            [%cassert] span (loans = []) "Unreachable";
+            [%cassert] span
+              (proj.sv_id <> original_sv.sv_id || loans = [])
+              "Unreachable";
             (* Check if this is the symbolic value we are looking for *)
             if proj.sv_id = original_sv.sv_id then
               (* Convert the symbolic expansion to a value on which we can
@@ -182,9 +186,13 @@ let apply_symbolic_expansion_to_target_aevalues (span : Meta.span)
             (* We should never expand a symbolic value which has consumed given
                back values (because then it means the symbolic value was consumed
                by region abstractions, and is thus inaccessible: such a value can't
-               be expanded)
+               be expanded). Other symbolic values may have consumed given
+               back values (e.g., an iterator adapter consumed by another one):
+               we leave them unchanged.
             *)
-            [%cassert] span (loans = []) "Unreachable";
+            [%cassert] span
+              (proj.sv_id <> original_sv.sv_id || loans = [])
+              "Unreachable";
             (* Check if this is the symbolic value we are looking for *)
             if proj.sv_id = original_sv.sv_id then
               (* Convert the symbolic expansion to a value on which we can
@@ -444,9 +452,13 @@ let expand_symbolic_value_shared_borrow (span : Meta.span)
             (* We should never expand a symbolic value which has consumed given
                back values (because then it means the symbolic value was consumed
                by region abstractions, and is thus inaccessible: such a value can't
-               be expanded)
+               be expanded). Other symbolic values may have consumed given
+               back values (e.g., an iterator adapter consumed by another one):
+               we leave them unchanged.
             *)
-            [%cassert] span (loans = []) "Unreachable";
+            [%cassert] span
+              (proj.sv_id <> original_sv.sv_id || loans = [])
+              "Unreachable";
             (* Check if we need to reborrow *)
             match reborrow_ashared (Option.get proj_regions) proj with
             | None -> super#visit_ASymbolic proj_regions pm aproj
@@ -464,13 +476,17 @@ let expand_symbolic_value_shared_borrow (span : Meta.span)
         | EProjLoans _ ->
             (* Loans are handled later *)
             ESymbolic (pm, aproj)
-        | EProjBorrows { proj = _; loans } ->
+        | EProjBorrows { proj; loans } ->
             (* We should never expand a symbolic value which has consumed given
                back values (because then it means the symbolic value was consumed
                by region abstractions, and is thus inaccessible: such a value can't
-               be expanded)
+               be expanded). Other symbolic values may have consumed given
+               back values (e.g., an iterator adapter consumed by another one):
+               we leave them unchanged.
             *)
-            [%cassert] span (loans = []) "Unreachable";
+            [%cassert] span
+              (proj.sv_id <> original_sv.sv_id || loans = [])
+              "Unreachable";
             (* No need to check for reborrows of shared values: we don't track
                them in abstraction expressions *)
             super#visit_ESymbolic proj_regions pm aproj
@@ -722,6 +738,28 @@ let greedy_expand_symbolics_with_borrows (span : Meta.span) : cm_fun =
             end;
             (* *)
             expand_symbolic_value_no_branching span sv None ctx
+        | TRef (r, _, _)
+          when Charon.TypesUtils.region_in_set r ctx.ended_regions ->
+            (* The region of the reference has ended: the reference is dead.
+
+               This happens when the symbolic value was given back (through a
+               mutable borrow) at the time an abstraction ended, and the region
+               of the given back reference ended immediately afterwards, in the
+               same cascade (for instance, [let mut s = v.as_slice(); f(&mut
+               s); drop(v)] with [f<R>(&mut R)]): there was no statement in
+               between to greedily expand it. Ending the loan projector over
+               the symbolic value left it in the concrete environment (see
+               [end_proj_loans_symbolic]).
+
+               We can't expand it (we would introduce a borrow in an ended
+               region): we replace it with ⊥, which is what we would have
+               obtained by expanding it before ending the region (ending the
+               borrow replaces it with ⊥). *)
+            let at_most_once = false in
+            let ctx =
+              replace_symbolic_values span at_most_once sv VBottom ctx
+            in
+            (ctx, fun e -> e)
         | TAdt { builtin = Some (TTuple | TBox); _ } | TRef (_, _, _) ->
             (* Ok *)
             expand_symbolic_value_no_branching span sv None ctx

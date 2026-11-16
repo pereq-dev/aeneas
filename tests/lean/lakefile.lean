@@ -9,6 +9,7 @@ package «tests» {}
 
 @[default_target] lean_lib Adt
 @[default_target] lean_lib AdtBorrows
+@[default_target] lean_lib ArrayBorrowsAbsCont
 @[default_target] lean_lib Arrays
 @[default_target] lean_lib ArraysDefs
 @[default_target] lean_lib ArraySliceIndex
@@ -42,7 +43,9 @@ package «tests» {}
 @[default_target] lean_lib DropBug
 @[default_target] lean_lib Dyn
 @[default_target] lean_lib DynamicSize
+@[default_target] lean_lib EndedRegionGivenBack
 @[default_target] lean_lib ErasedSigRegions
+@[default_target] lean_lib ExpandOtherProjBorrowsLoans
 @[default_target] lean_lib ExternalNames
 @[default_target] lean_lib ExternalNamesModel
 @[default_target] lean_lib ExternalNamesSplit
@@ -132,5 +135,6 @@ package «tests» {}
 @[default_target] lean_lib Traits
 @[default_target] lean_lib Tutorial
 @[default_target] lean_lib TwoPhaseSharedBorrow
+@[default_target] lean_lib UnsizeBoxedArrayBorrows
 @[default_target] lean_lib Vec
 @[default_target] lean_lib VecIter
