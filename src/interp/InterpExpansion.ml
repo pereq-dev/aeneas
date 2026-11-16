@@ -722,6 +722,28 @@ let greedy_expand_symbolics_with_borrows (span : Meta.span) : cm_fun =
             end;
             (* *)
             expand_symbolic_value_no_branching span sv None ctx
+        | TRef (r, _, _)
+          when Charon.TypesUtils.region_in_set r ctx.ended_regions ->
+            (* The region of the reference has ended: the reference is dead.
+
+               This happens when the symbolic value was given back (through a
+               mutable borrow) at the time an abstraction ended, and the region
+               of the given back reference ended immediately afterwards, in the
+               same cascade (for instance, [let mut s = v.as_slice(); f(&mut
+               s); drop(v)] with [f<R>(&mut R)]): there was no statement in
+               between to greedily expand it. Ending the loan projector over
+               the symbolic value left it in the concrete environment (see
+               [end_proj_loans_symbolic]).
+
+               We can't expand it (we would introduce a borrow in an ended
+               region): we replace it with ⊥, which is what we would have
+               obtained by expanding it before ending the region (ending the
+               borrow replaces it with ⊥). *)
+            let at_most_once = false in
+            let ctx =
+              replace_symbolic_values span at_most_once sv VBottom ctx
+            in
+            (ctx, fun e -> e)
         | TAdt { builtin = Some (TTuple | TBox); _ } | TRef (_, _, _) ->
             (* Ok *)
             expand_symbolic_value_no_branching span sv None ctx
