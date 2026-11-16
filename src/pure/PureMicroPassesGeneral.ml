@@ -2294,52 +2294,57 @@ let simplify_trait_calls_visitor (ctx : ctx) (def : fun_decl) =
                       (* Retrieve the first clause - TODO: is it always the first clause? *)
                       let trait_ref = List.hd generics.trait_refs in
                       match trait_ref.trait_id with
-                      | TraitImpl (impl_id, impl_generics) ->
-                          (* Lookup the impl to retrieve the method id *)
-                          let impl =
-                            [%unwrap_with_span] span
+                      | TraitImpl (impl_id, impl_generics) -> (
+                          (* Lookup the impl to retrieve the method id, then
+                             the method declaration. Those may be missing
+                             because their translation failed, in which case
+                             we leave the call unchanged. *)
+                          let fun_decl =
+                            Option.bind
                               (TraitImplId.Map.find_opt impl_id ctx.trait_impls)
-                              "Internal error"
+                              (fun (impl : trait_impl) ->
+                                Option.bind
+                                  (List.find_opt
+                                     (fun (_, name, _) -> name = method_name)
+                                     impl.methods)
+                                  (fun (_, _, method_decl) ->
+                                    FunDeclId.Map.find_opt
+                                      method_decl.binder_value.fun_id
+                                      ctx.fun_decls))
                           in
-                          let _method_id, _method_name, method_decl =
-                            [%unwrap_with_span] span
-                              (List.find_opt
-                                 (fun (_, name, _) -> name = method_name)
-                                 impl.methods)
-                              "Internal error"
-                          in
-
-                          (* Create a call to the method *)
-                          let fun_id = method_decl.binder_value.fun_id in
-                          let qualif =
-                            FunOrOp (Fun (FromLlbc (FunId fun_id, None)))
-                          in
-                          (* TODO: should we handle the binder? *)
-                          let qualif : qualif =
-                            { id = qualif; generics = impl_generics }
-                          in
-                          let arg_tys =
-                            List.map (fun (a : texpr) -> a.ty) args
-                          in
-                          let qualif : texpr =
-                            { e = Qualif qualif; ty = mk_arrows arg_tys ret_ty }
-                          in
-                          let e = [%add_loc] mk_apps span qualif args in
-                          (* Should we introduce a [toResult] because the method is actually pure? *)
-                          let monadic =
-                            let fun_decl =
-                              [%unwrap_with_span] span
-                                (FunDeclId.Map.find_opt fun_id ctx.fun_decls)
-                                "Could not lookup a fun declaration, probably \
-                                 because of a previous error"
-                            in
-                            fun_decl.signature.fwd_info.effect_info.can_fail
-                          in
-                          let e =
-                            if not monadic then mk_to_result_texpr span e else e
-                          in
-                          (* Re-explore *)
-                          self#visit_texpr env e
+                          match fun_decl with
+                          | None -> super#visit_texpr env e
+                          | Some fun_decl ->
+                              (* Create a call to the method *)
+                              let fun_id = fun_decl.def_id in
+                              let qualif =
+                                FunOrOp (Fun (FromLlbc (FunId fun_id, None)))
+                              in
+                              (* TODO: should we handle the binder? *)
+                              let qualif : qualif =
+                                { id = qualif; generics = impl_generics }
+                              in
+                              let arg_tys =
+                                List.map (fun (a : texpr) -> a.ty) args
+                              in
+                              let qualif : texpr =
+                                {
+                                  e = Qualif qualif;
+                                  ty = mk_arrows arg_tys ret_ty;
+                                }
+                              in
+                              let e = [%add_loc] mk_apps span qualif args in
+                              (* Should we introduce a [toResult] because the
+                                 method is actually pure? *)
+                              let monadic =
+                                fun_decl.signature.fwd_info.effect_info.can_fail
+                              in
+                              let e =
+                                if not monadic then mk_to_result_texpr span e
+                                else e
+                              in
+                              (* Re-explore *)
+                              self#visit_texpr env e)
                       | _ ->
                           (* TODO: simplify calls to non-impls *)
                           super#visit_texpr env e)

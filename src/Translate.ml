@@ -399,18 +399,31 @@ let translate_crate_to_pure (crate : crate) (marked_ids : marked_ids) :
       let translate_method_sig (trait_decl : LlbcAst.trait_decl)
           (method_id : TraitMethodId.id)
           (bound_method : LlbcAst.trait_method Types.binder) =
-        let sg =
-          SymbolicToPureTypes.translate_flat_trait_method_sigs trans_ctx
-            trait_decl method_id bound_method
-        in
-        (FunOrMethodId.Method (trait_decl.def_id, method_id), sg)
+        (* As for the function declarations above, we report the failure
+           and skip the method rather than aborting the whole translation:
+           this happens for instance with the methods of [Iterator] which
+           carry equality constraints on associated types (e.g.,
+           [Self: Iterator<Item = (A, B)>] in [unzip]). *)
+        try
+          let sg =
+            SymbolicToPureTypes.translate_flat_trait_method_sigs trans_ctx
+              trait_decl method_id bound_method
+          in
+          Some (FunOrMethodId.Method (trait_decl.def_id, method_id), sg)
+        with CFailure error ->
+          let name = name_to_string trans_ctx trait_decl.item_meta.name in
+          [%warn_opt_span] error.span
+            ("Could not translate the signature of method '"
+           ^ bound_method.binder_value.name ^ "' of trait '" ^ name
+           ^ "' because of previous error");
+          None
       in
       let translate_trait_methods (trait_decl : LlbcAst.trait_decl) =
         let methods =
           TraitDeclId.Map.find trait_decl.def_id
             trans_ctx.trait_methods_to_extract
         in
-        List.map
+        List.filter_map
           (fun (method_id, bound_method) ->
             translate_method_sig trait_decl method_id bound_method)
           (TraitMethodId.Map.to_list methods)
@@ -1092,14 +1105,19 @@ let trait_impl_is_external (ctx : gen_ctx) (id : Pure.trait_impl_id) : bool =
     [%silent_unwrap_opt_span] None
       (TraitImplId.Map.find_opt id ctx.trans_trait_impls)
   in
+  (* We use [silent_unwrap] rather than [Map.find]: the trait declaration may
+     be missing because of a previous error, and a [Not_found] exception would
+     abort the whole extraction. *)
   let trait_decl =
-    Pure.TraitDeclId.Map.find trait_impl.impl_trait.trait_decl_id
-      ctx.trans_trait_decls
+    [%silent_unwrap_opt_span] None
+      (Pure.TraitDeclId.Map.find_opt trait_impl.impl_trait.trait_decl_id
+         ctx.trans_trait_decls)
   in
   let external_info =
     let open ExternalNames in
     let trait_impl =
-      TraitImplId.Map.find trait_impl.def_id ctx.crate.trait_impls
+      [%silent_unwrap_opt_span] None
+        (TraitImplId.Map.find_opt trait_impl.def_id ctx.crate.trait_impls)
     in
     match_name_with_generics_find_opt ctx.trans_ctx trait_decl.item_meta.name
       trait_impl.impl_trait.generics
