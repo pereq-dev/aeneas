@@ -1932,6 +1932,35 @@ let rec promote_reserved_mut_borrow (config : config) (span : Meta.span)
         "Can't activate a reserved mutable borrow referencing a loan inside\n\
         \         a region abstraction"
 
+(** Check if an ended shared loan only contains *static* shared borrows: the
+    shared value is a symbolic value whose type only contains the static region
+    (and no mutable borrows), and the child is ignored or is a loan projector
+    over such a type. Such borrows are never given back, so we can forget the
+    loan. This happens in particular with the [&'static Location<'static>]
+    returned by [core::panic::Location::caller], which is used by the [log]
+    macros: the region abstraction of the call owns the static region (it can't
+    be ended) and the shared loan contains nested (static) borrows, which used
+    to make the joins fail. *)
+let ended_shared_loan_only_static_borrows (ctx : eval_ctx) (sv : tvalue)
+    (child : tavalue) : bool =
+  let infos = ctx.type_ctx.type_infos in
+  let only_static_shared_borrows (ty : ty) : bool =
+    (not (ty_has_regions_in_pred infos (fun r -> r <> RStatic) ty))
+    && not (ty_has_mut_borrows infos ty)
+  in
+  (* Note that the types of the shared values are erased: we need to look at
+     the type of the symbolic value *)
+  (match sv.value with
+  | VSymbolic s -> only_static_shared_borrows s.sv_ty
+  | _ -> false)
+  &&
+  match child.value with
+  | AIgnored _ -> true
+  | ASymbolic (_, AProjLoans { proj = _; consumed = []; borrows = [] })
+  | ASymbolic (_, AEndedProjLoans { proj = _; consumed = []; borrows = [] }) ->
+      true
+  | _ -> false
+
 let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
     ~(destructure_shared_values : bool) (ctx : eval_ctx) (abs0 : abs) : abs =
   [%ltrace "- abs:\n" ^ abs_to_string span ctx abs0];
@@ -1947,6 +1976,9 @@ let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
      we don't register values while doing so.
   *)
   let push_fail _ = [%craise] span "Unreachable" in
+  let abs_only_owns_static =
+    RegionSet.for_all (fun r -> r = RStatic) abs0.regions.owned
+  in
   (* Function to explore an avalue and destructure it *)
   let rec list_avalues (allow_borrows : int) (push : tavalue -> unit)
       (av : tavalue) : unit =
@@ -1997,6 +2029,12 @@ let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
             [%sanity_check] span (opt_bid = None);
             (* Simply explore the child *)
             list_avalues 0 push_fail child_av
+        | AEndedSharedLoan (sv, child_av)
+          when ended_shared_loan_only_static_borrows ctx sv child_av ->
+            (* The shared value only contains static shared borrows, which are
+               never given back: we can forget the loan (see
+               [eliminate_ended_shared_loans]) *)
+            ()
         | AEndedSharedLoan (sv, child_av) ->
             (* We don't support nested borrows for now *)
             [%cassert] span
@@ -2056,8 +2094,13 @@ let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
             list_avalues allow_borrows push_avalue child_av;
             list_avalues allow_borrows push_avalue given_back
         | AProjSharedBorrow asb ->
-            (* We don't support nested borrows *)
-            [%cassert] span (asb = [])
+            (* We don't support nested borrows, except in the abstractions which
+               only own the static region: the static shared borrows are never
+               given back, so we can forget them (this happens with the
+               arguments of the [log] macros, which contain borrows of static
+               values: see [ended_shared_loan_only_static_borrows]) *)
+            [%cassert] span
+              (asb = [] || abs_only_owns_static)
               "Found a case of unsupported nested borrows";
             (* Nothing specific to do *)
             ()
@@ -2329,11 +2372,32 @@ let eliminate_ended_shared_loans (span : Meta.span) (ctx : eval_ctx) : eval_ctx
     =
   (* Filter the avalues *)
   let update_abs (abs : abs) : abs =
+    let only_owns_static =
+      RegionSet.for_all (fun r -> r = RStatic) abs.regions.owned
+    in
     let keep (v : tavalue) : bool =
       match v.value with
+      | ABorrow (AProjSharedBorrow (_ :: _)) when only_owns_static ->
+          (* Projections of *static* shared borrows nested inside shared
+             borrows (e.g., the [&(&'static str, &'static str, &'static
+             Location<'static>)] argument of the [log] macros): the static
+             shared borrows are never given back, so we can forget them.
+             Keeping them is harmful because of the nested borrows (they make
+             the joins fail). *)
+          false
       | ALoan (AEndedSharedLoan (sv, child))
         when (not (value_has_loans_or_borrows (Some span) ctx sv.value))
              && is_aignored child.value -> false
+      | ALoan (AEndedSharedLoan (sv, child))
+        when ended_shared_loan_only_static_borrows ctx sv child ->
+          (* The shared value only contains *static* shared borrows (e.g., an
+             ended shared loan of a [Location<'static>], as returned by
+             [core::panic::Location::caller], which is used by the [log]
+             macros): those borrows are never given back, so we don't need to
+             track them. Keeping the loan is harmful: as the abstraction
+             holding it owns the static region it can't be ended, and its
+             nested borrows make joins (e.g., in loops) fail. *)
+          false
       | ASymbolic (_, AEndedProjLoans { proj = _; consumed; borrows })
         when List.for_all (fun (_, proj) -> proj = AEmpty) (consumed @ borrows)
         -> false
