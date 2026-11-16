@@ -1331,6 +1331,97 @@ let filter_eq_assert_fields_method (crate : crate) : crate =
           let declarations = Some declarations in
           { crate with trait_decls; trait_impls; fun_decls; declarations }
 
+(** Remove from the trait declarations, and from their implementations, the
+    methods whose signature carries equality constraints on associated types
+    that Charon could not lift.
+
+    This happens for methods which are only callable when the trait's own
+    associated type has a given shape, for instance the following methods of
+    [core::iter::traits::iterator::Iterator]:
+    {[
+      fn cloned<'a, T>(self) -> Cloned<Self> where T: Clone, Self: Iterator<Item = &'a T>;
+      fn unzip<A, B, FromA, FromB>(self) -> (FromA, FromB) where Self: Iterator<Item = (A, B)>, ...;
+    ]}
+    The constraint relates the (lifted) type parameter [Self_Item] of the trait
+    to types bound by the method: it can not be substituted away in the
+    signature of the method field, and we have no way of representing it in the
+    pure model of the trait. We used to fail on the whole trait declaration,
+    making every use of the trait fail (e.g., every use of [Iterator]).
+
+    Dropping the method is sound: the trait declaration only loses a field. The
+    functions implementing the methods (e.g., the default method
+    [core::iter::traits::iterator::Iterator::cloned], which Charon calls
+    directly when the implementation is known) are kept; only the calls which go
+    through the trait (e.g., [I::cloned] where [I] is a generic parameter) fail,
+    with an error for the calling function. *)
+let filter_constrained_trait_methods (crate : crate) : crate =
+  let fmt_env = Print.crate_to_fmt_env crate in
+  let has_constraints (m : trait_method binder) : bool =
+    m.binder_params.trait_type_constraints <> []
+  in
+  (* The methods to drop, per trait declaration *)
+  let dropped : TraitMethodId.Set.t TraitDeclId.Map.t =
+    TraitDeclId.Map.filter_map
+      (fun _ (d : trait_decl) ->
+        let ids =
+          TraitMethodId.Map.fold
+            (fun mid m acc ->
+              if has_constraints m then TraitMethodId.Set.add mid acc else acc)
+            d.methods TraitMethodId.Set.empty
+        in
+        if TraitMethodId.Set.is_empty ids then None else Some ids)
+      crate.trait_decls
+  in
+  if TraitDeclId.Map.is_empty dropped then crate
+  else
+    let is_dropped (decl_id : TraitDeclId.id) (mid : TraitMethodId.id) : bool =
+      match TraitDeclId.Map.find_opt decl_id dropped with
+      | None -> false
+      | Some ids -> TraitMethodId.Set.mem mid ids
+    in
+    let trait_decls =
+      TraitDeclId.Map.map
+        (fun (d : trait_decl) ->
+          let methods =
+            TraitMethodId.Map.filter
+              (fun mid (m : trait_method binder) ->
+                if is_dropped d.def_id mid then begin
+                  let constraints =
+                    String.concat ", "
+                      (List.map
+                         (fun (c : trait_type_constraint region_binder) ->
+                           Print.trait_type_constraint_to_string fmt_env
+                             c.binder_value)
+                         m.binder_params.trait_type_constraints)
+                  in
+                  [%warn] d.item_meta.span
+                    ("Dropping the method '" ^ m.binder_value.name
+                   ^ "' of trait '"
+                    ^ Print.name_to_string fmt_env d.item_meta.name
+                    ^ "': its signature has equality constraints on associated \
+                       types which can not be lifted (" ^ constraints
+                    ^ "). Calls to this method through the trait will fail.");
+                  false
+                end
+                else true)
+              d.methods
+          in
+          { d with methods })
+        crate.trait_decls
+    in
+    let trait_impls =
+      TraitImplId.Map.map
+        (fun (impl : trait_impl) ->
+          let methods =
+            TraitMethodId.Map.filter
+              (fun mid _ -> not (is_dropped impl.impl_trait.id mid))
+              impl.methods
+          in
+          { impl with methods })
+        crate.trait_impls
+    in
+    { crate with trait_decls; trait_impls }
+
 (* Remove the type aliases from the type declarations and declaration groups *)
 let filter_type_aliases (crate : crate) : crate =
   let type_decl_is_alias (ty : type_decl) =
@@ -2738,6 +2829,7 @@ let apply_passes (crate : crate) : crate =
   let crate = strip_unnecessary_target_suffixes crate in
   let crate = filter_eq_assert_fields_method crate in
   let crate = filter_marker_traits crate in
+  let crate = filter_constrained_trait_methods crate in
   let crate = filter_type_aliases crate in
   let crate = HaxLateSkipFilterPrePass.run crate in
   let crate = remove_vtables crate in

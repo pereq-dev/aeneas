@@ -558,7 +558,11 @@ let eval_function_call_symbolic_inst (span : Meta.span) (func : fn_ptr)
           | _ -> true);*)
       let trait_decl = ctx_lookup_trait_decl span ctx trait_decl_ref.id in
       let meth =
-        ([%silent_unwrap] span (lookup_trait_decl_method trait_decl method_id))
+        ([%unwrap_with_span] span
+           (lookup_trait_decl_method trait_decl method_id)
+           "Call to a trait method which is not in the translated trait \
+            declaration: it may have been dropped because of equality \
+            constraints on associated types (see the warnings)")
           .item_binder_value
           .binder_value
       in
