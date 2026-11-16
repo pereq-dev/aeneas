@@ -81,7 +81,17 @@ let rec apply_proj_borrows_on_shared_borrow (span : Meta.span) (ctx : eval_ctx)
           else asb
         in
         asb
-    | VLoan _, _ -> [%craise] span "Unreachable"
+    | VLoan (VSharedLoan (_, sv)), _ ->
+        (* A shared value may contain shared loans: this happens when we
+           share-borrow a value containing a reserved (two-phase) borrow, e.g.:
+           {[
+             let x = &two-phase-mut ( *self).f;
+             let y = &( *self); // ( *self).f is inside a shared loan
+             ...
+           ]}
+           We dive into the shared value. *)
+        apply_proj_borrows_on_shared_borrow span ctx regions sv ty
+    | VLoan (VMutLoan _), _ -> [%craise] span "Unreachable"
     | VSymbolic s, _ ->
         [%ldebug "symbolic"];
         (* Check that the projection doesn't contain ended regions *)
