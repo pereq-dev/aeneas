@@ -715,8 +715,17 @@ and extract_trait_instance_id (span : Meta.span) (ctx : extraction_ctx)
       in
       let name, generics =
         match data with
-        | BuiltinClone -> ("BuiltinClone", generics)
-        | BuiltinCopy -> ("BuiltinCopy", generics)
+        (* With [-core-models-lib], [Clone] and [Copy] are the traits of the
+           core models: refer to models of the builtin clauses on those
+           (the bare names are the ones of the Aeneas library). *)
+        | BuiltinClone ->
+            ( (if !Config.core_models_lib then "core.clone.BuiltinClone"
+               else "BuiltinClone"),
+              generics )
+        | BuiltinCopy ->
+            ( (if !Config.core_models_lib then "core.marker.BuiltinCopy"
+               else "BuiltinCopy"),
+              generics )
         | BuiltinDiscriminantKind ->
             [%lwarning
               "Extracted an unexpected builtin clause of kind `Discriminant`: \
