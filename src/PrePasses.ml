@@ -2912,17 +2912,82 @@ end
     strongly connected components, in dependency order.
 
     Groups which contain other kinds of declarations (types, globals, trait
-    declarations) are left unchanged. *)
+    declarations) are left unchanged.
+
+    Charon doesn't always group together the methods and the impl: a method
+    which refers to its own impl (e.g., derived [eq] on a recursive type, or a
+    method calling a provided method of the trait on [self]) and the impl which
+    contains it are not necessarily in the same group, in which case the method
+    is emitted before the impl. We thus first break the mixed cycles over all
+    the functions and impls of the crate, in the same way. *)
 let split_mixed_fun_impl_groups (crate : crate) : crate =
   let module Scc = SCC.Make (OrderedAnyDeclId) in
   let module IdSet = Scc.S in
+  (* The (current) function declarations: we update them when we make methods
+     opaque *)
+  let cur_fun_decls = ref crate.fun_decls in
+  (* The calls to the methods of [Box]/[&T] for [Clone] and [PartialEq] are
+     later simplified to calls to the method of the (argument) trait ref (see
+     [simplify_trait_calls_visitor] in [PureMicroPassesGeneral]): the instance
+     is not used. *)
+  let simplified_methods =
+    List.map
+      (fun (pat, m) ->
+        (ExtractName.match_name crate (NameMatcher.parse_pattern pat), m))
+      [
+        ("alloc::boxed::{core::clone::Clone<Box<@T>>}::clone", "clone");
+        ("core::cmp::impls::{core::cmp::PartialEq<&'a @A, &'b @B>}::eq", "eq");
+        ("alloc::boxed::{core::cmp::PartialEq<Box<@T>, Box<@T>>}::eq", "eq");
+      ]
+  in
+  (* If the call is one of those, return the method of the impl it calls *)
+  let simplified_call_method (call : call) : fun_decl_id option =
+    match call.func with
+    | FnOpRegular { kind = Fun fid; generics } -> (
+        match
+          (FunDeclId.Map.find_opt fid crate.fun_decls, generics.trait_refs)
+        with
+        | Some d, tr :: _ when call.args <> [] -> (
+            match
+              List.find_opt
+                (fun (matches, _) -> matches d.item_meta.name)
+                simplified_methods
+            with
+            | Some (_, mname) -> (
+                match tr.binder_value.kind with
+                | TraitImpl { id = impl_id; _ } -> (
+                    match
+                      TraitImplId.Map.find_opt impl_id crate.trait_impls
+                    with
+                    | None -> None
+                    | Some impl ->
+                        List.find_map
+                          (fun (mid, (b : fun_decl_ref binder)) ->
+                            if
+                              get_method_name crate impl.impl_trait.id mid
+                              = mname
+                            then Some b.binder_value.id
+                            else None)
+                          (TraitMethodId.Map.bindings impl.methods))
+                | _ -> None)
+            | None -> None)
+        | _ -> None)
+    | _ -> None
+  in
   (* The declarations referenced by a function body or a trait impl *)
   let collect_deps (id : item_id) : IdSet.t =
     let deps = ref IdSet.empty in
     let visitor =
-      object
-        inherit [_] iter_statement
+      object (self)
+        inherit [_] iter_statement as super
         method! visit_fun_decl_id _ id = deps := IdSet.add (IdFun id) !deps
+
+        method! visit_call env (call : call) =
+          match simplified_call_method call with
+          | Some mid ->
+              deps := IdSet.add (IdFun mid) !deps;
+              List.iter (self#visit_operand env) call.args
+          | None -> super#visit_call env call
 
         method! visit_trait_impl_id _ id =
           deps := IdSet.add (IdTraitImpl id) !deps
@@ -2930,7 +2995,7 @@ let split_mixed_fun_impl_groups (crate : crate) : crate =
     in
     (match id with
     | IdFun fid -> (
-        match FunDeclId.Map.find_opt fid crate.fun_decls with
+        match FunDeclId.Map.find_opt fid !cur_fun_decls with
         | None -> ()
         | Some f -> (
             match f.body with
@@ -2995,11 +3060,10 @@ let split_mixed_fun_impl_groups (crate : crate) : crate =
   in
   (* The functions made opaque *)
   let opaque = ref FunDeclId.Set.empty in
-  let split_group (ids : item_id list) : declaration_group list option =
-    let members = IdSet.of_list ids in
-    let deps =
-      List.map (fun id -> (id, IdSet.inter (collect_deps id) members)) ids
-    in
+  (* Break the cycles of a dependency graph by making methods opaque. Returns
+     the methods made opaque, the new graph and its SCCs. *)
+  let break_cycles_in (deps : (item_id * IdSet.t) list) :
+      item_id list * (item_id * IdSet.t) list * item_id SCC.sccs =
     (* Remove the outgoing edges of a function (i.e., make it opaque) *)
     let make_opaque deps fid =
       List.map
@@ -3037,7 +3101,58 @@ let split_mixed_fun_impl_groups (crate : crate) : crate =
               (made_opaque, deps, sccs)
           | Some (c, _) -> break_cycles (c :: made_opaque) (make_opaque deps c))
     in
-    let made_opaque, deps, sccs = break_cycles [] deps in
+    break_cycles [] deps
+  in
+  (* Charon only groups together the declarations it considers mutually
+     recursive, and in particular it doesn't consider that a method which refers
+     to its own impl (e.g., to call a provided method of the trait on [self])
+     is mutually recursive with it: the method is then emitted before the impl,
+     and refers to an undefined constant. We thus look for mixed cycles over all
+     the functions and impls of the crate, not only inside the groups. *)
+  (let ids =
+     List.map (fun (id, _) -> IdFun id) (FunDeclId.Map.bindings crate.fun_decls)
+     @ List.map
+         (fun (id, _) -> IdTraitImpl id)
+         (TraitImplId.Map.bindings crate.trait_impls)
+   in
+   let all = IdSet.of_list ids in
+   let deps =
+     List.map (fun id -> (id, IdSet.inter (collect_deps id) all)) ids
+   in
+   let sccs = Scc.compute deps in
+   SCC.SccId.Map.iter
+     (fun _ scc ->
+       if is_mixed scc then begin
+         let members = IdSet.of_list scc in
+         let sub =
+           List.filter_map
+             (fun (id, d) ->
+               if IdSet.mem id members then Some (id, IdSet.inter d members)
+               else None)
+             deps
+         in
+         let made_opaque, _, sccs = break_cycles_in sub in
+         if num_mixed sccs = 0 then
+           List.iter
+             (fun id ->
+               match id with
+               | IdFun fid -> opaque := FunDeclId.Set.add fid !opaque
+               | _ -> ())
+             made_opaque
+       end)
+     sccs.sccs;
+   cur_fun_decls :=
+     FunDeclId.Map.mapi
+       (fun fid (f : fun_decl) ->
+         if FunDeclId.Set.mem fid !opaque then { f with body = OpaqueBody }
+         else f)
+       !cur_fun_decls);
+  let split_group (ids : item_id list) : declaration_group list option =
+    let members = IdSet.of_list ids in
+    let deps =
+      List.map (fun id -> (id, IdSet.inter (collect_deps id) members)) ids
+    in
+    let made_opaque, deps, sccs = break_cycles_in deps in
     if num_mixed sccs > 0 then None
     else begin
       List.iter
