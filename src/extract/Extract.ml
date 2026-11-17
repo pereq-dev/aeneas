@@ -4018,21 +4018,14 @@ let extract_trait_impl (ctx : extraction_ctx) (fmt : F.formatter)
 
        If the [filter_trait_impl_methods] option is on, we skip the methods
        which are absent from the model of the trait declaration. *)
-    let keep_method : string -> bool =
-      if not !filter_trait_impl_methods then fun _ -> true
-      else
-        let pure_trait_decl =
-          [%unwrap_with_span] span
-            (TraitDeclId.Map.find_opt trait_decl_id ctx.trans_trait_decls)
-            "Could not lookup the translated trait declaration"
-        in
-        match pure_trait_decl.external_info with
-        | None -> fun _ -> true
-        | Some info ->
-            let method_names =
-              Collections.StringSet.of_list (List.map fst info.methods)
-            in
-            fun item_name -> Collections.StringSet.mem item_name method_names
+    let keep_method (name : string) : bool =
+      let trait_decl =
+        [%unwrap_with_span] span
+          (TraitDeclId.Map.find_opt trait_decl_id ctx.trans_trait_decls)
+          "Could not lookup the translated trait declaration"
+      in
+      not
+        (trait_method_is_filtered ctx.trans_ctx trait_decl.item_meta.name name)
     in
     List.iter
       (fun (method_id, name, bound_fn) ->

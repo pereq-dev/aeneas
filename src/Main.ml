@@ -237,7 +237,8 @@ let () =
         " When extracting a trait impl, filter out the methods which are \
          absent from the model of the trait declaration in the target backend \
          (e.g., Lean). Trait declarations which have no model are not \
-         affected." );
+         affected. The dropped methods are not translated at all (they are \
+         neither symbolically executed nor extracted)." );
       ( "-extra-includes",
         Arg.String add_extra_includes,
         " Include additional modules at the top of every generated file. It is \

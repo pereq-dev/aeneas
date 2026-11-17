@@ -89,3 +89,47 @@ let name_with_generics_to_pattern_string (span : Meta.span option)
     LlbcAstUtils.name_with_generics_to_pattern span mctx c params n args
   in
   Charon.NameMatcher.pattern_to_string { tgt = TkPattern } pat
+
+(** Is the method [method_name] of the trait declaration named [trait_name]
+    filtered out by the [-filter-trait-methods] option? This is the case if the
+    option is on and if the trait declaration is described by an external-names
+    file (it has an [external_info]) which does not list the method. Trait
+    declarations without external info are not affected.
+
+    We look the external info up by name (rather than going through the
+    translated trait declarations) because the trait declaration may be
+    non-local, hence skipped, and we need this information before translating
+    anything. *)
+let trait_method_is_filtered (ctx : trans_ctx) (trait_name : Types.name)
+    (method_name : string) : bool =
+  !Config.filter_trait_impl_methods
+  &&
+  match
+    match_name_find_opt ctx trait_name
+      (ExternalNames.external_trait_decls_map ())
+  with
+  | None -> false
+  | Some (info : Pure.external_trait_decl_info) ->
+      not (List.exists (fun (n, _) -> n = method_name) info.methods)
+
+(** Is this function declaration a method of a trait impl which is filtered out
+    by [-filter-trait-methods]? See {!trait_method_is_filtered}. *)
+let fun_decl_is_filtered_trait_method (ctx : trans_ctx) (d : LlbcAst.fun_decl) :
+    bool =
+  !Config.filter_trait_impl_methods
+  &&
+  match d.src with
+  | TraitImplFun (_, trait_ref, method_id, _) -> (
+      match
+        Types.TraitDeclId.Map.find_opt trait_ref.id ctx.crate.trait_decls
+      with
+      | None -> false
+      | Some trait_decl -> (
+          match
+            Types.TraitMethodId.Map.find_opt method_id trait_decl.methods
+          with
+          | None -> false
+          | Some m ->
+              trait_method_is_filtered ctx trait_decl.item_meta.name
+                m.binder_value.name))
+  | _ -> false

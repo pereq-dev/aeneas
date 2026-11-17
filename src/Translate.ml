@@ -320,6 +320,19 @@ let translate_crate_to_pure (crate : crate) (marked_ids : marked_ids) :
   (* Compute the translation context *)
   let trans_ctx = compute_contexts crate in
 
+  (* Skip the methods of trait impls filtered by [-filter-trait-methods]: they
+     are neither translated nor extracted. *)
+  let trans_ctx =
+    if not !Config.filter_trait_impl_methods then trans_ctx
+    else
+      let to_extract =
+        FunDeclId.Map.filter
+          (fun _ d -> not (fun_decl_is_filtered_trait_method trans_ctx d))
+          trans_ctx.fun_ctx.to_extract
+      in
+      { trans_ctx with fun_ctx = { trans_ctx.fun_ctx with to_extract } }
+  in
+
   (* Translate all the type definitions *)
   let type_decls = SymbolicToPure.translate_type_decls trans_ctx in
 
