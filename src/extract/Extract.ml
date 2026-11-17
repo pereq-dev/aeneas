@@ -405,6 +405,57 @@ let extract_global_decl_register_names (ctx : extraction_ctx)
     (def : global_decl) : extraction_ctx =
   ctx_add_global_decl def ctx
 
+(** Lean: do some generic parameters of the ADT remain undetermined by the
+    constructor's fields (nullary constructors, [Err e], variants not mentioning
+    a parameter...)? If so Lean can't infer them and we need a type ascription. *)
+let adt_cons_has_undetermined_params (ctx : extraction_ctx) (adt_id : type_id)
+    (variant_id : VariantId.id option) (generics : generic_args) : bool =
+  match adt_id with
+  | TAdtId id -> (
+      match TypeDeclId.Map.find_opt id ctx.trans_ctx.type_ctx.type_decls with
+      | None -> false
+      | Some d -> (
+          let fields =
+            match (d.kind, variant_id) with
+            | Types.Struct fields, _ -> Some fields
+            | Types.Enum variants, Some vid ->
+                Option.map
+                  (fun (v : Types.variant) -> v.fields)
+                  (List.nth_opt variants (VariantId.to_int vid))
+            | _ -> None
+          in
+          match fields with
+          | None -> false
+          | Some fields ->
+              let tvars = ref Types.TypeVarId.Set.empty in
+              let cgvars = ref Types.ConstGenericVarId.Set.empty in
+              let v =
+                object
+                  inherit [_] Types.iter_type_decl
+
+                  method! visit_type_var_id _ i =
+                    tvars := Types.TypeVarId.Set.add i !tvars
+
+                  method! visit_const_generic_var_id _ i =
+                    cgvars := Types.ConstGenericVarId.Set.add i !cgvars
+                end
+              in
+              List.iter
+                (fun (f : Types.field) -> v#visit_ty () f.field_ty)
+                fields;
+              List.length d.generics.types = List.length generics.types
+              && List.length d.generics.const_generics
+                 = List.length generics.const_generics
+              && (List.exists
+                    (fun (p : Types.type_param) ->
+                      not (Types.TypeVarId.Set.mem p.index !tvars))
+                    d.generics.types
+                 || List.exists
+                      (fun (p : Types.const_generic_param) ->
+                        not (Types.ConstGenericVarId.Set.mem p.index !cgvars))
+                      d.generics.const_generics)))
+  | _ -> false
+
 (** The following function factorizes the extraction of ADT values.
 
     Note that patterns can introduce new variables: we thus return an extraction
@@ -1476,14 +1527,27 @@ and extract_adt_cons (span : Meta.span) (ctx : extraction_ctx)
      with no arguments (the properly extracted expr would be a function) *)
   [%sanity_check] span
     (not (adt_cons.adt_id = TTuple && generics.types != [] && args = []));
+  let ascribe =
+    backend () = Lean
+    && adt_cons_has_undetermined_params ctx adt_cons.adt_id adt_cons.variant_id
+         generics
+  in
+  (* Lean can't infer the type parameters which don't occur in the fields: add
+     a type ascription *)
+  if ascribe then F.pp_print_string fmt "(";
   let _ =
     extract_adt_g_value span
       (fun ctx inside e ->
         extract_texpr span ctx fmt ~inside ~inside_do e;
         ctx)
-      fmt ctx is_single_pat ~inside adt_cons.variant_id args e_ty
+      fmt ctx is_single_pat ~inside:(inside && not ascribe) adt_cons.variant_id
+      args e_ty
   in
-  ()
+  if ascribe then (
+    F.pp_print_string fmt " :";
+    F.pp_print_space fmt ();
+    extract_ty span ctx fmt TypeDeclId.Set.empty ~inside:false e_ty;
+    F.pp_print_string fmt ")")
 
 (** Subcase of the app case: ADT field projector. *)
 and extract_field_projector (span : Meta.span) (ctx : extraction_ctx)
