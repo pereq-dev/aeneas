@@ -649,6 +649,41 @@ let fun_external_filter_types_trait_clauses (ty_to_string : 'a -> string)
   in
   match (clauses, types) with
   | Result.Ok clauses, Result.Ok (types, explicit) ->
+      (* If we filtered something, the explicit/implicit status of the
+         parameters may have changed (a type parameter which was determined by
+         a dropped trait clause is no longer determined by anything): recompute
+         it from the filtered signature, as for local functions. *)
+      let filtered =
+        FunDeclId.Map.mem id ctx.funs_filter_trait_clauses_map
+        || FunDeclId.Map.mem id ctx.funs_filter_type_args_map
+      in
+      let explicit =
+        match (filtered, explicit, ctx_lookup_fun_decl_info ctx id) with
+        | true, Some explicit, Some decl ->
+            let sg = decl.f.signature in
+            let g = sg.generics in
+            let filter_opt map ls =
+              match FunDeclId.Map.find_opt id map with
+              | Some filter when List.length filter = List.length ls ->
+                  filter_f filter ls
+              | _ -> ls
+            in
+            let g =
+              {
+                g with
+                types = filter_opt ctx.funs_filter_type_args_map g.types;
+                trait_clauses =
+                  filter_opt ctx.funs_filter_trait_clauses_map g.trait_clauses;
+              }
+            in
+            let recomputed = PureUtils.compute_explicit_info g sg.inputs in
+            if
+              List.length recomputed.explicit_types
+              = List.length explicit.explicit_types
+            then Some recomputed
+            else Some explicit
+        | _ -> explicit
+      in
       Result.Ok (types, explicit, clauses)
   | Result.Error msg, _ | _, Result.Error msg -> Result.Error msg
 
