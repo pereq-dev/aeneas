@@ -306,9 +306,10 @@ def test_try_from_usize_u32_ok : RustM Unit := do
 def checked_div
   (a : Std.U32) (b : Std.U32) : RustM (core.result.Result Std.U32 Unit) := do
   if b = 0#u32
-  then ok (core.result.Result.Err ())
-  else let i ← a / b
-       ok (core.result.Result.Ok i)
+  then ok (core.result.Result.Err () : core.result.Result Std.U32 Unit)
+  else
+    let i ← a / b
+    ok (core.result.Result.Ok i : core.result.Result Std.U32 Unit)
 
 /-- [scalars::use_question_mark]:
     Source: 'tests/src/scalars.rs', lines 213:0-216:1 -/
@@ -319,7 +320,7 @@ def use_question_mark
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
     let i ← val + 1#u32
-    ok (core.result.Result.Ok i)
+    ok (core.result.Result.Ok i : core.result.Result Std.U32 Unit)
   | core.ops.control_flow.ControlFlow.Break residual =>
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       Std.U32 (core.convert.FromSame Unit) residual

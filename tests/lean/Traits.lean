@@ -621,7 +621,7 @@ structure Foo (T : Type _) (U : Type _) where
 @[global_simps, irreducible]
 def Foo.FOO {T : Type _} (U : Type _) (TraitInst : Trait T)
   : core.result.Result T Std.I32 :=
-  core.result.Result.Err 0#i32
+  (core.result.Result.Err 0#i32 : core.result.Result T Std.I32)
 
 /-- [traits::use_foo1]:
     Source: 'tests/src/traits.rs', lines 337:0-339:1

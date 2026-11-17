@@ -35,7 +35,8 @@ def Counter.Insts.CoreFmtWrite.write_str
   RustM ((core.result.Result Unit core.fmt.Error) × Counter)
   := do
   let i ← lift (core.num.Usize.wrapping_add self.n 1#usize)
-  ok (core.result.Result.Ok (), { n := i })
+  ok ((core.result.Result.Ok () : core.result.Result Unit core.fmt.Error),
+    { n := i })
 
 /-- Trait implementation: [external_names_traits::{impl core::fmt::Write for external_names_traits::Counter}]
     Source: 'tests/src/external-names-traits.rs', lines 12:0-17:1 -/

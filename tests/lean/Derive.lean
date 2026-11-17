@@ -231,13 +231,13 @@ def CopyEnum.Insts.CoreCloneClone.clone
   RustM (CopyEnum T)
   := do
   match self with
-  | CopyEnum.Variant0 => ok CopyEnum.Variant0
+  | CopyEnum.Variant0 => ok (CopyEnum.Variant0 : CopyEnum T)
   | CopyEnum.Variant1 __self_0 =>
     let b ← lift (core.clone.impls.CloneBool.clone __self_0)
-    ok (CopyEnum.Variant1 b)
+    ok (CopyEnum.Variant1 b : CopyEnum T)
   | CopyEnum.Variant2 __self_0 =>
     let i ← lift (core.clone.impls.CloneU32.clone __self_0)
-    ok (CopyEnum.Variant2 i)
+    ok (CopyEnum.Variant2 i : CopyEnum T)
   | CopyEnum.Variant3 __self_0 =>
     let t ← corecloneCloneInst.clone __self_0
     ok (CopyEnum.Variant3 t)
@@ -382,13 +382,13 @@ def Enum.Insts.CoreCloneClone.clone
   RustM (Enum T)
   := do
   match self with
-  | Enum.Variant0 => ok Enum.Variant0
+  | Enum.Variant0 => ok (Enum.Variant0 : Enum T)
   | Enum.Variant1 __self_0 =>
     let b ← lift (core.clone.impls.CloneBool.clone __self_0)
-    ok (Enum.Variant1 b)
+    ok (Enum.Variant1 b : Enum T)
   | Enum.Variant2 __self_0 =>
     let i ← lift (core.clone.impls.CloneU32.clone __self_0)
-    ok (Enum.Variant2 i)
+    ok (Enum.Variant2 i : Enum T)
   | Enum.Variant3 __self_0 =>
     let t ← corecloneCloneInst.clone __self_0
     ok (Enum.Variant3 t)
@@ -539,7 +539,7 @@ def List.Insts.CoreCloneClone.clone
   RustM (List T)
   := do
   match self with
-  | List.Nil => ok List.Nil
+  | List.Nil => ok (List.Nil : List T)
   | List.Cons __self_0 __self_1 =>
     let t ← corecloneCloneInst.clone __self_0
     let l ← List.Insts.CoreCloneClone.clone corecloneCloneInst __self_1

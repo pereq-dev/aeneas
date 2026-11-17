@@ -146,7 +146,7 @@ def
   := do
   match tupled_args with
   | Node.Leaf l => ok (some l, ())
-  | Node.Parent _ => ok (none, ())
+  | Node.Parent _ => ok ((none : Option Leaf), ())
 
 /-- [closure_return_arg_ref::first_leaf::{impl core::ops::function::FnOnce<(&'_0 closure_return_arg_ref::Node,), core::option::Option<&'_1 closure_return_arg_ref::Leaf>> for closure_return_arg_ref::first_leaf::{closure}<'_0, '_1>}::call_once]:
     Source: 'tests/src/closure-return-arg-ref.rs', lines 36:20-39:9 -/

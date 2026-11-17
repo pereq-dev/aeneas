@@ -66,9 +66,10 @@ def Diff.pos
   let i ← lift (UScalar.cast .Usize x)
   let i1 := alloc.vec.Vec.len self.t.x
   if i >= i1
-  then ok (core.result.Result.Err ())
-  else let i2 ← lift (UScalar.cast .Usize x)
-       ok (core.result.Result.Ok i2)
+  then ok (core.result.Result.Err () : core.result.Result Std.Usize Unit)
+  else
+    let i2 ← lift (UScalar.cast .Usize x)
+    ok (core.result.Result.Ok i2 : core.result.Result Std.Usize Unit)
 
 /-- [loop_shared_loan_with_borrows::{loop_shared_loan_with_borrows::Diff<'a>}::f::{closure#2}]
     Source: 'tests/src/loop-shared-loan-with-borrows.rs', lines 42:77-42:83 -/
@@ -145,7 +146,9 @@ def Diff.f_loop.body
   := do
   let (o, iter1) ← alloc.vec.into_iter.IteratorIntoIter.next iter
   match o with
-  | none => ok (done (core.result.Result.Ok out))
+  | none =>
+    ok (done (core.result.Result.Ok out : core.result.Result (alloc.vec.Vec
+      Std.U32) Unit))
   | some p =>
     let (i, j) := p
     let r ← Diff.pos { self with n := v } i
@@ -162,11 +165,11 @@ def Diff.f_loop.body
         let i3 ← lift (core.num.U32.wrapping_add j i2)
         let i4 ←
           core.option.Option.map_or
-            Diff.f.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared1U32U32 none
-            0#u32 ()
+            Diff.f.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared1U32U32
+            (none : Option Std.U32) 0#u32 ()
         let c ← lift (core.num.U32.wrapping_add i3 i4)
         let out1 ← alloc.vec.Vec.push out c
-        ok (cont (iter1, none, out1))
+        ok (cont (iter1, (none : Option (Slice P)), out1))
       | some pp =>
         let o1 ←
           core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice P) pp val

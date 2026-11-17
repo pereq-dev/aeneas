@@ -405,8 +405,8 @@ def Num.Insts.CoreCmpPartialOrdNum.partial_cmp
   | Num.Val a =>
     match other with
     | Num.Val b => ok (core.cmp.impls.PartialOrdU8.partial_cmp a b)
-    | Num.Nan => ok none
-  | Num.Nan => ok none
+    | Num.Nan => ok (none : Option Ordering)
+  | Num.Nan => ok (none : Option Ordering)
 
 /-- Trait implementation: [order::{impl core::cmp::PartialOrd<order::Num> for order::Num}]
     Source: 'tests/src/order.rs', lines 119:0-126:1 -/

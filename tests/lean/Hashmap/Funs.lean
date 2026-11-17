@@ -57,7 +57,7 @@ def HashMap.allocate_slots_loop
   := do
   if n > 0#usize
   then
-    let slots1 ← alloc.vec.Vec.push slots AList.Nil
+    let slots1 ← alloc.vec.Vec.push slots (AList.Nil : AList T)
     let n1 ← n - 1#usize
     HashMap.allocate_slots_loop slots1 n1
   else ok slots
@@ -112,7 +112,7 @@ def HashMap.clear_loop
       alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice (AList T))
         slots i
     let i2 ← i + 1#usize
-    let slots1 := index_mut_back AList.Nil
+    let slots1 := index_mut_back (AList.Nil : AList T)
     HashMap.clear_loop slots1 i2
   else ok slots
 partial_fixpoint
@@ -145,7 +145,7 @@ def HashMap.insert_in_list_loop
       let (b, back) ← HashMap.insert_in_list_loop key value tl
       let back1 := AList.Cons ckey cvalue back
       ok (b, back1)
-  | AList.Nil => ok (true, AList.Cons key value AList.Nil)
+  | AList.Nil => ok (true, AList.Cons key value (AList.Nil : AList T))
 partial_fixpoint
 
 /-- [hashmap::{hashmap::HashMap<T>}::insert_in_list]:
@@ -211,7 +211,7 @@ def HashMap.move_elements_loop
     let (a, index_mut_back) ←
       alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice (AList T))
         slots i
-    let (ls, a1) := core.mem.replace a AList.Nil
+    let (ls, a1) := core.mem.replace a (AList.Nil : AList T)
     let ntable1 ← HashMap.move_elements_from_list ntable ls
     let i2 ← i + 1#usize
     let slots1 := index_mut_back a1
@@ -303,7 +303,7 @@ def HashMap.get_in_list_loop
     if ckey = key
     then ok (some cvalue)
     else HashMap.get_in_list_loop key tl
-  | AList.Nil => ok none
+  | AList.Nil => ok (none : Option T)
 partial_fixpoint
 
 /-- [hashmap::{hashmap::HashMap<T>}::get_in_list]:
@@ -349,7 +349,7 @@ def HashMap.get_mut_in_list_loop
       let back1 := fun o1 => let a := back o1
                              AList.Cons ckey cvalue a
       ok (o, back1)
-  | AList.Nil => ok (none, fun o => AList.Nil)
+  | AList.Nil => ok ((none : Option T), fun o => (AList.Nil : AList T))
 partial_fixpoint
 
 /-- [hashmap::{hashmap::HashMap<T>}::get_mut_in_list]:
@@ -394,7 +394,7 @@ def HashMap.remove_from_list_loop
   | AList.Cons ckey t tl =>
     if ckey = key
     then
-      let (mv_ls, _) := core.mem.replace ls AList.Nil
+      let (mv_ls, _) := core.mem.replace ls (AList.Nil : AList T)
       match mv_ls with
       | AList.Cons _ cvalue tl1 => ok (some cvalue, tl1)
       | AList.Nil => fail panic
@@ -402,7 +402,7 @@ def HashMap.remove_from_list_loop
       let (o, back) ← HashMap.remove_from_list_loop key tl
       let back1 := AList.Cons ckey t back
       ok (o, back1)
-  | AList.Nil => ok (none, AList.Nil)
+  | AList.Nil => ok ((none : Option T), (AList.Nil : AList T))
 partial_fixpoint
 
 /-- [hashmap::{hashmap::HashMap<T>}::remove_from_list]:
@@ -429,8 +429,9 @@ def HashMap.remove
       self.slots hash_mod
   let (x, a1) ← HashMap.remove_from_list key a
   match x with
-  | none => let v := index_mut_back a1
-            ok (none, { self with slots := v })
+  | none =>
+    let v := index_mut_back a1
+    ok ((none : Option T), { self with slots := v })
   | some _ =>
     let i1 ← self.num_entries - 1#usize
     let v := index_mut_back a1

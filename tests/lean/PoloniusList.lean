@@ -44,7 +44,7 @@ def get_list_at_x
       let back := fun l1 => let tl1 := get_list_at_x_back l1
                             List.Cons hd tl1
       ok (l, back)
-  | List.Nil => ok (List.Nil, fun ls1 => ls1)
+  | List.Nil => ok ((List.Nil : List Std.U32), fun ls1 => ls1)
 partial_fixpoint
 
 end polonius_list

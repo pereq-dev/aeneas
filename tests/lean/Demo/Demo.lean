@@ -143,7 +143,7 @@ def list_tail
     let back := fun c1 => let tl1 := list_tail_back c1
                           CList.CCons t tl1
     ok (c, back)
-  | CList.CNil => ok (CList.CNil, fun l1 => l1)
+  | CList.CNil => ok ((CList.CNil : CList T), fun l1 => l1)
 partial_fixpoint
 
 /-- Trait declaration: [demo::Counter]

@@ -141,7 +141,8 @@ def indexed_squares
       (core.iter.traits.iterator.IteratorEnumerate
       coreitertraitsiteratorIteratorIU32Inst)
       (indexed_squares.closure.Insts.CoreOpsFunctionFnMutTuplePairUsizeU32U32
-      coreitertraitsiteratorIteratorIU32Inst) e ()
+      coreitertraitsiteratorIteratorIU32Inst) e (() : indexed_squares.closure
+      I)
   core.iter.traits.iterator.Iterator.collect.default
     (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator
     (core.iter.traits.iterator.IteratorEnumerate

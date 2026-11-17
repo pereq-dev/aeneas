@@ -56,8 +56,8 @@ axiom SharedAVec.Insts.CoreIterTraitsCollectIntoIteratorSharedATIter.into_iter
     Source: 'tests/src/loop-return-after-returns.rs', lines 7:0-9:1 -/
 def check_one (y : Std.U32) : RustM (core.result.Result Unit Std.U32) := do
   if y = 0#u32
-  then ok (core.result.Result.Err 0#u32)
-  else ok (core.result.Result.Ok ())
+  then ok (core.result.Result.Err 0#u32 : core.result.Result Unit Std.U32)
+  else ok (core.result.Result.Ok () : core.result.Result Unit Std.U32)
 
 /-- [loop_return_after_returns::cond]:
     Source: 'tests/src/loop-return-after-returns.rs', lines 11:0-13:1 -/
@@ -173,7 +173,9 @@ def S.check_loop.body
       core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any
         S.check.closure.Insts.CoreOpsFunctionFnMutTupleShared0U32Bool i x
     if b
-    then ok (done (core.result.Result.Err 1#u32))
+    then
+      ok (done (core.result.Result.Err 1#u32 : core.result.Result Unit
+        Std.U32))
     else
       let b1 ← alloc.vec.Vec.is_empty alloc.alloc.Global v
       if b1
@@ -185,8 +187,12 @@ def S.check_loop.body
             S.check.closure_1.Insts.CoreOpsFunctionFnMutTupleShared0U32Bool i1
             ()
         if b2
-        then ok (done (core.result.Result.Err 3#u32))
-        else ok (done (core.result.Result.Ok ()))
+        then
+          ok (done (core.result.Result.Err 3#u32 : core.result.Result Unit
+            Std.U32))
+        else
+          ok (done (core.result.Result.Ok () : core.result.Result Unit
+            Std.U32))
       else
         let s1 := alloc.vec.Vec.deref v
         let b2 ← core.slice.Slice.contains core.cmp.PartialEqU32 s1 x
@@ -199,9 +205,15 @@ def S.check_loop.body
               S.check.closure_1.Insts.CoreOpsFunctionFnMutTupleShared0U32Bool
               i1 ()
           if b3
-          then ok (done (core.result.Result.Err 3#u32))
-          else ok (done (core.result.Result.Ok ()))
-        else ok (done (core.result.Result.Err 2#u32))
+          then
+            ok (done (core.result.Result.Err 3#u32 : core.result.Result Unit
+              Std.U32))
+          else
+            ok (done (core.result.Result.Ok () : core.result.Result Unit
+              Std.U32))
+        else
+          ok (done (core.result.Result.Err 2#u32 : core.result.Result Unit
+            Std.U32))
   | some y =>
     let r ← check_one y
     let cf ← core.result.Result.Insts.CoreOpsTry.branch r

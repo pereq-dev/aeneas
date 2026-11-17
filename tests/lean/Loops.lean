@@ -905,7 +905,7 @@ def issue270 (v : List (List Std.U8)) : RustM (Option (List Std.U8)) := do
     let t1 ← issue270.box_get_borrow t
     let last ← issue270_loop t1 h
     ok (some last)
-  | List.Nil => ok none
+  | List.Nil => ok (none : Option (List Std.U8))
 
 /-- [loops::issue400_1]: loop body 0:
     Source: 'tests/src/loops.rs', lines 440:4-447:5 -/
@@ -1107,7 +1107,7 @@ def insert_in_list_loop
       let (b, back) ← insert_in_list_loop key value tl
       let back1 := AList.Cons ckey cvalue back
       ok (b, back1)
-  | AList.Nil => ok (true, AList.Cons key value AList.Nil)
+  | AList.Nil => ok (true, AList.Cons key value (AList.Nil : AList T))
 partial_fixpoint
 
 /-- [loops::insert_in_list]:

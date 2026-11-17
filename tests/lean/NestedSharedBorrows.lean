@@ -63,7 +63,7 @@ def double_ref_option (_arg : Std.U8) : RustM (Option Unit) := do
 /-- [nested_shared_borrows::do_result]:
     Source: 'tests/src/nested-shared-borrows.rs', lines 25:0-27:1 -/
 def do_result : RustM (core.result.Result Unit Unit) := do
-  ok (core.result.Result.Ok ())
+  ok (core.result.Result.Ok () : core.result.Result Unit Unit)
 
 /-- [nested_shared_borrows::double_ref_result]:
     Source: 'tests/src/nested-shared-borrows.rs', lines 30:0-33:1
@@ -74,7 +74,7 @@ def double_ref_result
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue _ =>
-    ok (core.result.Result.Ok ())
+    ok (core.result.Result.Ok () : core.result.Result Unit Unit)
   | core.ops.control_flow.ControlFlow.Break residual =>
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       Unit (core.convert.FromSame Unit) residual
@@ -88,7 +88,7 @@ structure S where
 /-- [nested_shared_borrows::f]:
     Source: 'tests/src/nested-shared-borrows.rs', lines 43:0-45:1 -/
 def f (x : Std.U8) : RustM (core.result.Result Std.U8 Unit) := do
-  ok (core.result.Result.Ok x)
+  ok (core.result.Result.Ok x : core.result.Result Std.U8 Unit)
 
 /-- [nested_shared_borrows::{nested_shared_borrows::S<'a>}::method_try]:
     Source: 'tests/src/nested-shared-borrows.rs', lines 50:4-53:5
@@ -99,7 +99,7 @@ def S.method_try
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    ok (core.result.Result.Ok val)
+    ok (core.result.Result.Ok val : core.result.Result Std.U8 Unit)
   | core.ops.control_flow.ControlFlow.Break residual =>
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       Std.U8 (core.convert.FromSame Unit) residual

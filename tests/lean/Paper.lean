@@ -103,8 +103,8 @@ partial_fixpoint
     Visibility: public -/
 def test_nth : RustM Unit := do
   let (x, list_nth_mut_back) ←
-    list_nth_mut (List.Cons 1#i32 (List.Cons 2#i32 (List.Cons 3#i32 List.Nil)))
-      2#u32
+    list_nth_mut (List.Cons 1#i32 (List.Cons 2#i32 (List.Cons 3#i32 (List.Nil :
+      List Std.I32)))) 2#u32
   let x1 ← x + 1#i32
   let l := list_nth_mut_back x1
   let i ← sum l

@@ -205,7 +205,7 @@ def is_cons {T : Type _} (l : List T) : RustM Bool := do
     Source: 'tests/src/no_nested_borrows.rs', lines 178:0-182:1
     Visibility: public -/
 def test_is_cons : RustM Unit := do
-  let b ← is_cons (List.Cons 0#i32 List.Nil)
+  let b ← is_cons (List.Cons 0#i32 (List.Nil : List Std.I32))
   massert b
 
 /- Unit test for [no_nested_borrows::test_is_cons] -/
@@ -223,7 +223,7 @@ def split_list {T : Type _} (l : List T) : RustM (T × (List T)) := do
     Source: 'tests/src/no_nested_borrows.rs', lines 193:0-198:1
     Visibility: public -/
 def test_split_list : RustM Unit := do
-  let (hd, _) ← split_list (List.Cons 0#i32 List.Nil)
+  let (hd, _) ← split_list (List.Cons 0#i32 (List.Nil : List Std.I32))
   massert (hd = 0#i32)
 
 /- Unit test for [no_nested_borrows::test_split_list] -/
@@ -342,31 +342,32 @@ partial_fixpoint
     Source: 'tests/src/no_nested_borrows.rs', lines 326:0-329:1
     Visibility: public -/
 def list_rev {T : Type _} (l : List T) : RustM (List T) := do
-  let (li, _) := core.mem.replace l List.Nil
-  list_rev_aux li List.Nil
+  let (li, _) := core.mem.replace l (List.Nil : List T)
+  list_rev_aux li (List.Nil : List T)
 
 /-- [no_nested_borrows::test_list_functions]:
     Source: 'tests/src/no_nested_borrows.rs', lines 332:0-346:1
     Visibility: public -/
 def test_list_functions : RustM Unit := do
   let i ←
-    list_length (List.Cons 0#i32 (List.Cons 1#i32 (List.Cons 2#i32 List.Nil)))
+    list_length (List.Cons 0#i32 (List.Cons 1#i32 (List.Cons 2#i32 (List.Nil :
+      List Std.I32))))
   massert (i = 3#u32)
   let i1 ←
     list_nth_shared (List.Cons 0#i32 (List.Cons 1#i32 (List.Cons 2#i32
-      List.Nil))) 0#u32
+      (List.Nil : List Std.I32)))) 0#u32
   massert (i1 = 0#i32)
   let i2 ←
     list_nth_shared (List.Cons 0#i32 (List.Cons 1#i32 (List.Cons 2#i32
-      List.Nil))) 1#u32
+      (List.Nil : List Std.I32)))) 1#u32
   massert (i2 = 1#i32)
   let i3 ←
     list_nth_shared (List.Cons 0#i32 (List.Cons 1#i32 (List.Cons 2#i32
-      List.Nil))) 2#u32
+      (List.Nil : List Std.I32)))) 2#u32
   massert (i3 = 2#i32)
   let (_, list_nth_mut_back) ←
-    list_nth_mut (List.Cons 0#i32 (List.Cons 1#i32 (List.Cons 2#i32 List.Nil)))
-      1#u32
+    list_nth_mut (List.Cons 0#i32 (List.Cons 1#i32 (List.Cons 2#i32 (List.Nil :
+      List Std.I32)))) 1#u32
   let ls := list_nth_mut_back 3#i32
   let i4 ← list_nth_shared ls 0#u32
   massert (i4 = 0#i32)

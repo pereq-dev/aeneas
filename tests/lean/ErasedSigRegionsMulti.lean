@@ -175,7 +175,7 @@ def first (d : D) : RustM (Option Std.U32) := do
       Std.U32) (core.option.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAA
       Std.U32) it
   match o with
-  | none => ok none
+  | none => ok (none : Option Std.U32)
   | some _ => ok o
 
 /-- [erased_sig_regions_multi::first_raw]:
@@ -190,7 +190,7 @@ def first_raw (n : N) : RustM (Option Std.U32) := do
       Std.U32) (core.option.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAA
       Std.U32) it
   match o with
-  | none => ok none
+  | none => ok (none : Option Std.U32)
   | some _ => ok o
 
 end erased_sig_regions_multi

@@ -233,7 +233,7 @@ partial_fixpoint
 def list_tail
   {T : Type _} (l : CList T) : RustM ((CList T) × (CList T → CList T)) := do
   let back ← list_tail_loop l
-  ok (CList.CNil, back)
+  ok ((CList.CNil : CList T), back)
 
 /-- [tutorial::append_in_place]:
     Source: 'src/lib.rs', lines 141:0-144:1
@@ -259,7 +259,7 @@ partial_fixpoint
     Visibility: public -/
 @[reducible]
 def reverse {T : Type _} (l : CList T) : RustM (CList T) := do
-  reverse_loop l CList.CNil
+  reverse_loop l (CList.CNil : CList T)
 
 /-- [tutorial::zero]: loop 0:
     Source: 'src/lib.rs', lines 164:4-167:5

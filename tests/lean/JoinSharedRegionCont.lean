@@ -55,14 +55,18 @@ def CB.propose_loop.body
   let (o, iter1) ← alloc.vec.into_iter.IteratorIntoIter.next iter
   match o with
   | none =>
-    ok (done (core.result.Result.Ok { group := g, own := v, pd := () },
+    ok (done ((core.result.Result.Ok
+      { group := g, own := v, pd := (() : core.marker.PhantomData Unit) } :
+      core.result.Result CB Std.U32),
       fun r =>
         match r with
         | core.result.Result.Ok (CB.mk g1 _ ()) => g1
         | _ => g))
   | some id =>
     if id = 3#u32
-    then ok (done (core.result.Result.Err id, fun r => g))
+    then
+      ok (done ((core.result.Result.Err id : core.result.Result CB Std.U32),
+        fun r => g))
     else let v1 ← alloc.vec.Vec.push v id
          ok (cont (iter1, v1))
 
@@ -116,14 +120,17 @@ def CB2.propose_loop.body
   let (o, iter1) ← alloc.vec.into_iter.IteratorIntoIter.next iter
   match o with
   | none =>
-    ok (done (core.result.Result.Ok { group := g, own := v, r := i },
+    ok (done ((core.result.Result.Ok { group := g, own := v, r := i } :
+      core.result.Result CB2 Std.U32),
       fun r =>
         match r with
         | core.result.Result.Ok (CB2.mk g1 _ _) => g1
         | _ => g))
   | some id =>
     if id = i
-    then ok (done (core.result.Result.Err id, fun r => g))
+    then
+      ok (done ((core.result.Result.Err id : core.result.Result CB2 Std.U32),
+        fun r => g))
     else let v1 ← alloc.vec.Vec.push v id
          ok (cont (iter1, v1))
 

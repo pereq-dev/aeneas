@@ -97,7 +97,9 @@ def loop_reborrow_loop.body
   := do
   let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
   match o with
-  | none => ok (done (core.result.Result.Ok self_removed, t))
+  | none =>
+    ok (done ((core.result.Result.Ok self_removed : core.result.Result Bool
+      Std.U32), t))
   | some qp =>
     let s ← QueuedProposal.impl.sender qp
     match s with
@@ -110,7 +112,9 @@ def loop_reborrow_loop.body
                             else ok self_removed
       let t1 ← Tree.blank t removed
       ok (cont (iter1, t1, self_removed1))
-    | Sender.External => ok (done (core.result.Result.Err 0#u32, t))
+    | Sender.External =>
+      ok (done ((core.result.Result.Err 0#u32 : core.result.Result Bool
+        Std.U32), t))
 
 /-- [ended_shared_loan_inner_loans::loop_reborrow]: loop 0:
     Source: 'tests/src/ended-shared-loan-inner-loans.rs', lines 55:4-65:1

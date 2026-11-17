@@ -801,9 +801,10 @@ def loop_copy_static_ref
 /-- [static::join_concrete_static_ref]:
     Source: 'tests/src/static.rs', lines 467:0-477:1 -/
 def join_concrete_static_ref (b : Bool) : RustM Std.U32 := do
-  let o ← if b
-            then ok (some ({ x := GLOBAL } : StaticRef))
-            else ok none
+  let o ←
+    if b
+    then ok (some ({ x := GLOBAL } : StaticRef))
+    else ok (none : Option StaticRef)
   match o with
   | none => ok 0#u32
   | some sr => ok sr.x
@@ -813,7 +814,7 @@ def join_concrete_static_ref (b : Bool) : RustM Std.U32 := do
 def join_concrete_static (b : Bool) : RustM Std.U32 := do
   let o ← if b
             then ok (some GLOBAL)
-            else ok none
+            else ok (none : Option Std.U32)
   match o with
   | none => ok 0#u32
   | some x => ok x
@@ -822,7 +823,7 @@ def join_concrete_static (b : Bool) : RustM Std.U32 := do
     Source: 'tests/src/static.rs', lines 488:0-493:1 -/
 def opt_static_mut (o : Option Std.U32) : RustM (Option Std.U32) := do
   match o with
-  | none => ok none
+  | none => ok (none : Option Std.U32)
   | some x => let x1 ← x + 1#u32
               ok (some x1)
 
@@ -837,7 +838,7 @@ def branch_opt_static_mut
     then ok (o, fun o1 => (o1, p))
     else ok (p, fun o1 => (o, o1))
   match q with
-  | none => ok (back none)
+  | none => ok (back (none : Option Std.U32))
   | some x => let x1 ← x + 1#u32
               ok (back (some x1))
 
@@ -869,7 +870,7 @@ def copy_in_loop_static_loop
 @[reducible]
 def copy_in_loop_static
   (o : Option Std.U32) (n : Std.U32) : RustM (Option Std.U32) := do
-  copy_in_loop_static_loop o n 0#u32 none
+  copy_in_loop_static_loop o n 0#u32 (none : Option Std.U32)
 
 /-- [static::copy_in_branch_static]:
     Source: 'tests/src/static.rs', lines 514:0-527:1 -/
@@ -901,7 +902,7 @@ def question_mark_static_ref
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    ok (core.result.Result.Ok val)
+    ok (core.result.Result.Ok val : core.result.Result Std.U32 WithStaticRef)
   | core.ops.control_flow.ControlFlow.Break residual =>
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       Std.U32 (core.convert.FromSame WithStaticRef) residual
@@ -919,8 +920,10 @@ inductive StaticError where
 def static_error_parse
   (x : Std.U32) : RustM (core.result.Result Std.U32 StaticError) := do
   if x = 0#u32
-  then ok (core.result.Result.Err StaticError.Decode)
-  else ok (core.result.Result.Ok x)
+  then
+    ok (core.result.Result.Err StaticError.Decode : core.result.Result Std.U32
+      StaticError)
+  else ok (core.result.Result.Ok x : core.result.Result Std.U32 StaticError)
 
 /-- [static::static_error_question_mark]:
     Source: 'tests/src/static.rs', lines 550:0-553:1
@@ -931,7 +934,7 @@ def static_error_question_mark
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    ok (core.result.Result.Ok val)
+    ok (core.result.Result.Ok val : core.result.Result Std.U32 StaticError)
   | core.ops.control_flow.ControlFlow.Break residual =>
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       Std.U32 (core.convert.FromSame StaticError) residual
@@ -973,8 +976,10 @@ def static_error_shared_ret
   RustM (core.result.Result Std.U32 StaticError)
   := do
   if b
-  then ok (core.result.Result.Err (StaticError.InvalidParams (toStr "bad")))
-  else ok (core.result.Result.Ok x)
+  then
+    ok (core.result.Result.Err (StaticError.InvalidParams (toStr "bad")) :
+      core.result.Result Std.U32 StaticError)
+  else ok (core.result.Result.Ok x : core.result.Result Std.U32 StaticError)
 
 /-- [static::static_error_outlives]:
     Source: 'tests/src/static.rs', lines 582:0-584:1
@@ -1002,9 +1007,12 @@ def static_error_get
   := do
   let i1 := Slice.len v
   if i < i1
-  then let i2 ← Slice.index_usize v i
-       ok (core.result.Result.Ok i2)
-  else ok (core.result.Result.Err StaticError.Decode)
+  then
+    let i2 ← Slice.index_usize v i
+    ok (core.result.Result.Ok i2 : core.result.Result Std.U8 StaticError)
+  else
+    ok (core.result.Result.Err StaticError.Decode : core.result.Result Std.U8
+      StaticError)
 
 /-- [static::static_error_loop_question_mark]: loop body 0:
     Source: 'tests/src/static.rs', lines 605:4-610:1
@@ -1030,7 +1038,9 @@ def static_error_loop_question_mark_loop.body
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
           Std.U32 (core.convert.FromSame StaticError) residual
       ok (done r1)
-  else ok (done (core.result.Result.Ok s))
+  else
+    ok (done (core.result.Result.Ok s : core.result.Result Std.U32
+      StaticError))
 
 /-- [static::static_error_loop_question_mark]: loop 0:
     Source: 'tests/src/static.rs', lines 605:4-610:1

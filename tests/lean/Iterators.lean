@@ -112,7 +112,7 @@ def slice_iter_mut_while_loop0.body
   := do
   let (o, it1, next_back) ← core.slice.iter.IteratorIterMut.next it
   match o with
-  | none => ok (done (let im := next_back it1 none
+  | none => ok (done (let im := next_back it1 (none : Option Std.U16)
                       back im))
   | some _ =>
     slice_iter_mut_while_loop0_loop0 b
@@ -215,7 +215,7 @@ def slice_iter_mut_while_early_return_loop0.body
   := do
   let (o, it1, next_back) ← core.slice.iter.IteratorIterMut.next it
   match o with
-  | none => ok (done (let im := next_back it1 none
+  | none => ok (done (let im := next_back it1 (none : Option Std.U16)
                       back im))
   | some _ =>
     slice_iter_mut_while_early_return_loop0_loop0 b
@@ -282,7 +282,7 @@ def slice_iter_mut_while_early_return_two_bools_loop0.body
   := do
   let (o, it1, next_back) ← core.slice.iter.IteratorIterMut.next it
   match o with
-  | none => ok (done (let im := next_back it1 none
+  | none => ok (done (let im := next_back it1 (none : Option Std.U16)
                       back im))
   | some _ =>
     slice_iter_mut_while_early_return_two_bools_loop0_loop0 b0

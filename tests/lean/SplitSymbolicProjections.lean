@@ -124,8 +124,8 @@ def adds
     Visibility: public -/
 def check (x : Std.U32) : RustM (core.result.Result Unit Unit) := do
   if x = 0#u32
-  then ok (core.result.Result.Err ())
-  else ok (core.result.Result.Ok ())
+  then ok (core.result.Result.Err () : core.result.Result Unit Unit)
+  else ok (core.result.Result.Ok () : core.result.Result Unit Unit)
 
 /-- [split_symbolic_projections::validate]: loop body 0:
     Source: 'tests/src/split-symbolic-projections.rs', lines 25:4-29:1
@@ -143,7 +143,7 @@ def validate_loop.body
       (core.iter.traits.iterator.IteratorSliceIter Std.U32)
       adds.closure.Insts.CoreOpsFunctionFnMutTupleShared0U32OptionAddP iter
   match o with
-  | none => ok (done (core.result.Result.Ok ()))
+  | none => ok (done (core.result.Result.Ok () : core.result.Result Unit Unit))
   | some ap =>
     let r ← check ap.add
     let cf ← core.result.Result.Insts.CoreOpsTry.branch r
@@ -235,7 +235,7 @@ def find_loop.body
   := do
   let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
   match o with
-  | none => ok (done none)
+  | none => ok (done (none : Option (Std.U32 × (Slice Std.U32))))
   | some t =>
     if t.epoch = epoch
     then let s := alloc.vec.Vec.deref t.leaves

@@ -95,7 +95,8 @@ def test_map_none.closure.Insts.CoreOpsFunctionFnOnceTupleU32U32 :
 def test_map_none : RustM Unit := do
   let o ←
     core.option.Option.map
-      test_map_none.closure.Insts.CoreOpsFunctionFnOnceTupleU32U32 none ()
+      test_map_none.closure.Insts.CoreOpsFunctionFnOnceTupleU32U32 (none :
+      Option Std.U32) ()
   let b := core.option.Option.is_none o
   massert b
 
@@ -238,7 +239,7 @@ def test_is_some_and_none : RustM Unit := do
   let b ←
     core.option.Option.is_some_and
       test_is_some_and_none.closure.Insts.CoreOpsFunctionFnOnceTupleU32Bool
-      none ()
+      (none : Option Std.U32) ()
   massert (¬ b)
 
 /- Unit test for [options::test_is_some_and_none] -/
@@ -315,8 +316,8 @@ def test_bool_then_false : RustM Unit := do
 def ok_if_even (x : Std.U32) : RustM (core.result.Result Std.U32 Std.U32) := do
   let i ← x % 2#u32
   if i = 0#u32
-  then ok (core.result.Result.Ok x)
-  else ok (core.result.Result.Err x)
+  then ok (core.result.Result.Ok x : core.result.Result Std.U32 Std.U32)
+  else ok (core.result.Result.Err x : core.result.Result Std.U32 Std.U32)
 
 /-- [options::test_result_unwrap_or_ok]:
     Source: 'tests/src/options.rs', lines 89:0-91:1

@@ -43,7 +43,7 @@ def I32.Insts.AvlOrd : Ord Std.I32 := {
     Source: 'src/avl.rs', lines 40:4-87:5 -/
 def Node.rotate_left
   {T : Type _} (root : Node T) (z : Node T) : RustM (Node T) := do
-  let (b, o) := core.mem.replace z.left none
+  let (b, o) := core.mem.replace z.left (none : Option (Node T))
   let (x, root1) :=
     core.mem.replace (Node.mk root.value root.left b root.balance_factor)
       (Node.mk z.value o z.right z.balance_factor)
@@ -59,7 +59,7 @@ def Node.rotate_left
     Source: 'src/avl.rs', lines 89:4-131:5 -/
 def Node.rotate_right
   {T : Type _} (root : Node T) (z : Node T) : RustM (Node T) := do
-  let (b, o) := core.mem.replace z.right none
+  let (b, o) := core.mem.replace z.right (none : Option (Node T))
   let (x, root1) :=
     core.mem.replace (Node.mk root.value b root.right root.balance_factor)
       (Node.mk z.value z.left o z.balance_factor)
@@ -75,10 +75,10 @@ def Node.rotate_right
     Source: 'src/avl.rs', lines 133:4-181:5 -/
 def Node.rotate_left_right
   {T : Type _} (root : Node T) (z : Node T) : RustM (Node T) := do
-  let (o, _) := core.mem.replace z.right none
+  let (o, _) := core.mem.replace z.right (none : Option (Node T))
   let y ← core.option.Option.unwrap o
-  let (a, o1) := core.mem.replace y.left none
-  let (b, o2) := core.mem.replace y.right none
+  let (a, o1) := core.mem.replace y.left (none : Option (Node T))
+  let (b, o2) := core.mem.replace y.right (none : Option (Node T))
   let (x, root1) :=
     core.mem.replace (Node.mk root.value b root.right root.balance_factor)
       (Node.mk y.value o1 o2 y.balance_factor)
@@ -99,10 +99,10 @@ def Node.rotate_left_right
     Source: 'src/avl.rs', lines 183:4-231:5 -/
 def Node.rotate_right_left
   {T : Type _} (root : Node T) (z : Node T) : RustM (Node T) := do
-  let (o, _) := core.mem.replace z.left none
+  let (o, _) := core.mem.replace z.left (none : Option (Node T))
   let y ← core.option.Option.unwrap o
-  let (b, o1) := core.mem.replace y.left none
-  let (a, o2) := core.mem.replace y.right none
+  let (b, o1) := core.mem.replace y.left (none : Option (Node T))
+  let (a, o2) := core.mem.replace y.right (none : Option (Node T))
   let (x, root1) :=
     core.mem.replace (Node.mk root.value root.left b root.balance_factor)
       (Node.mk y.value o1 o2 y.balance_factor)
@@ -133,7 +133,7 @@ def Node.insert_in_left
     let i ← node.balance_factor - 1#i8
     if i = (-2)#i8
     then
-      let (o1, o2) := core.mem.replace o none
+      let (o1, o2) := core.mem.replace o (none : Option (Node T))
       let left ← core.option.Option.unwrap o1
       if left.balance_factor <= 0#i8
       then
@@ -160,7 +160,7 @@ def Node.insert_in_right
     let i ← node.balance_factor + 1#i8
     if i = 2#i8
     then
-      let (o1, o2) := core.mem.replace o none
+      let (o1, o2) := core.mem.replace o (none : Option (Node T))
       let right ← core.option.Option.unwrap o1
       if right.balance_factor >= 0#i8
       then
@@ -195,7 +195,9 @@ def Tree.insert_in_opt_node
   RustM (Bool × (Option (Node T)))
   := do
   match node with
-  | none => ok (true, some (Node.mk value none none 0#i8))
+  | none =>
+    ok (true, some (Node.mk value (none : Option (Node T)) (none : Option (Node
+      T)) 0#i8))
   | some node1 =>
     let (b, node2) ← Node.insert OrdInst node1 value
     ok (b, some node2)
@@ -207,7 +209,7 @@ end
     Source: 'src/avl.rs', lines 323:4-325:5
     Visibility: public -/
 def Tree.new {T : Type _} (OrdInst : Ord T) : RustM (Tree T) := do
-  ok { root := none }
+  ok { root := (none : Option (Node T)) }
 
 /-- [avl::{avl::Tree<T>}::find]: loop 0:
     Source: 'src/avl.rs', lines 330:8-339:5

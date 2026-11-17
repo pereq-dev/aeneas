@@ -90,7 +90,7 @@ def deser
   RustM ((core.result.Result Std.U8 Std.U32) × R)
   := do
   let (i, r1) ← ReadInst.read_one r
-  ok (core.result.Result.Ok i, r1)
+  ok ((core.result.Result.Ok i : core.result.Result Std.U8 Std.U32), r1)
 
 /-- [ended_region_given_back::read_then_drop]:
     Source: 'tests/src/ended-region-given-back.rs', lines 40:0-45:1

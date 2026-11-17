@@ -333,7 +333,7 @@ def first_then_zip
       core.iter.traits.iterator.Iterator.map.default
         (core.iter.traits.iterator.IteratorRange core.iter.range.StepI32)
         first_then_zip.closure.Insts.CoreOpsFunctionFnMutTupleI32Shared0Leaf
-        { start := 0#i32, «end» := 2#i32 } { x := none }
+        { start := 0#i32, «end» := 2#i32 } { x := (none : Option Std.U32) }
     let parents1 ←
       core.iter.traits.iterator.Iterator.chain.default
         (core.iter.traits.iterator.IteratorTake

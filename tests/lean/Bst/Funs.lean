@@ -25,7 +25,7 @@ namespace bst
     Source: 'src/bst.rs', lines 28:4-30:5
     Visibility: public -/
 def TreeSet.new {T : Type _} (OrdInst : Ord T) : RustM (TreeSet T) := do
-  ok { root := none }
+  ok { root := (none : Option (Node T)) }
 
 /-- [bst::{bst::TreeSet<T>}::find]: loop 0:
     Source: 'src/bst.rs', lines 35:8-44:5
@@ -64,7 +64,9 @@ def TreeSet.insert_loop
   RustM (Bool × (Option (Node T)))
   := do
   match current_tree with
-  | none => ok (true, some (Node.mk value none none))
+  | none =>
+    ok (true, some (Node.mk value (none : Option (Node T)) (none : Option (Node
+      T))))
   | some current_node =>
     let o ← OrdInst.cmp current_node.value value
     match o with

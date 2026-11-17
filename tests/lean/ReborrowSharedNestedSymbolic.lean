@@ -33,7 +33,7 @@ def deref_opt (p : Option Std.U32) : RustM Std.U32 := do
     Visibility: public -/
 def copy_opt (p : Option Std.U32) : RustM (Option Std.U32) := do
   match p with
-  | none => ok none
+  | none => ok (none : Option Std.U32)
   | some _ => ok p
 
 /-- [reborrow_shared_nested_symbolic::L]

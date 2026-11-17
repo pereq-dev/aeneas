@@ -94,7 +94,8 @@ def IterMut.next
   {T : Type _} (self : IterMut T) :
   RustM ((Option T) × (IterMut T) × (IterMut T → Option T → IterMut T))
   := do
-  let (o, o1, replace_option_mut_back) ← replace_option_mut self.v none
+  let (o, o1, replace_option_mut_back) ←
+    replace_option_mut self.v (none : Option T)
   let back'a :=
     fun self1 o2 =>
       let o3 :=
@@ -109,7 +110,7 @@ def IterMut.next
 def call_iter_mut_next {T : Type _} (it : IterMut T) : RustM (IterMut T) := do
   let (o, im, next_back) ← IterMut.next it
   match o with
-  | none => ok (next_back im none)
+  | none => ok (next_back im (none : Option T))
   | some _ => ok (next_back im o)
 
 /-- [nested_borrows::call_iter_mut_next_u32]:
@@ -118,7 +119,7 @@ def call_iter_mut_next_u32
   (T : Type _) (it : IterMut Std.U32) : RustM (IterMut Std.U32) := do
   let (o, im, next_back) ← IterMut.next it
   match o with
-  | none => ok (next_back im none)
+  | none => ok (next_back im (none : Option Std.U32))
   | some x => let x1 ← x + 1#u32
               ok (next_back im (some x1))
 
@@ -131,7 +132,7 @@ def iter_mut_loop_loop.body
   := do
   let (o, it1, next_back) ← IterMut.next it
   match o with
-  | none => ok (done (back (next_back it1 none)))
+  | none => ok (done (back (next_back it1 (none : Option T))))
   | some _ => ok (cont (fun im => back (next_back im o), it1))
 
 /-- [nested_borrows::iter_mut_loop]: loop 0:
@@ -161,7 +162,7 @@ def iter_mut_incr_loop.body
   := do
   let (o, it1, next_back) ← IterMut.next it
   match o with
-  | none => ok (done (back (next_back it1 none)))
+  | none => ok (done (back (next_back it1 (none : Option Std.U32))))
   | some x =>
     let x1 ← x + 1#u32
     ok (cont (fun im => back (next_back im (some x1)), it1))
@@ -229,9 +230,9 @@ def ListIterMut.next
   | none =>
     let back'a :=
       fun self1 o2 =>
-        let o3 := take_option_mut_back self1.current none
+        let o3 := take_option_mut_back self1.current (none : Option (List T))
         ({ current := o3 } : ListIterMut T)
-    ok (none, { current := o1 }, back'a)
+    ok ((none : Option T), { current := o1 }, back'a)
   | some l =>
     match l with
     | List.Nil =>
@@ -239,7 +240,7 @@ def ListIterMut.next
         fun self1 o2 =>
           let o3 := take_option_mut_back self1.current o
           ({ current := o3 } : ListIterMut T)
-      ok (none, { current := o1 }, back'a)
+      ok ((none : Option T), { current := o1 }, back'a)
     | List.Cons value next =>
       let back'a :=
         fun self1 o2 =>
@@ -264,7 +265,7 @@ def incr_list_loop.body
   := do
   let (o, it1, next_back) ← ListIterMut.next it
   match o with
-  | none => ok (done (back (next_back it1 none)))
+  | none => ok (done (back (next_back it1 (none : Option Std.U32))))
   | some x =>
     let x1 ← x + 1#u32
     ok (cont (fun lim => back (next_back lim (some x1)), it1))
@@ -323,8 +324,9 @@ def iter_list_while_loop0.body
   := do
   let (o, l1, next1_back) ← next1 l
   match o with
-  | none => ok (done (l1, fun l2 => let l3 := next1_back l2 none
-                                    back l3))
+  | none =>
+    ok (done (l1, fun l2 => let l3 := next1_back l2 (none : Option T)
+                            back l3))
   | some t =>
     iter_list_while_loop0_loop0 b
     let back1 := fun t1 l2 => next1_back l2 (some t1)

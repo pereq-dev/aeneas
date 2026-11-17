@@ -383,10 +383,11 @@ def D.keys.closure.Insts.CoreOpsFunctionFnMutTupleUsizeOptionShared1C.call_mut
       d.v tupled_args
   let o1 ← core.option.Option.as_ref o
   match o1 with
-  | none => ok (none, c)
-  | some _ => if tupled_args != i
-              then ok (o1, c)
-              else ok (none, c)
+  | none => ok ((none : Option C), c)
+  | some _ =>
+    if tupled_args != i
+    then ok (o1, c)
+    else ok ((none : Option C), c)
 
 /-- [unsize_boxed_array_borrows::{unsize_boxed_array_borrows::D<'a>}::keys::{impl core::ops::function::FnOnce<(usize,), core::option::Option<&'_2 unsize_boxed_array_borrows::C>> for unsize_boxed_array_borrows::{unsize_boxed_array_borrows::D<'a>}::keys::{closure}<'a, '_1, '_2, '_3, '_4>}::call_once]:
     Source: 'tests/src/unsize-boxed-array-borrows.rs', lines 61:59-67:13 -/

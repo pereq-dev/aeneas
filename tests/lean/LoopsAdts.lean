@@ -40,7 +40,7 @@ def nth_shared_loop
     then ok (some x)
     else let i1 ← i - 1#u32
          nth_shared_loop tl i1
-  | List.Nil => ok none
+  | List.Nil => ok (none : Option T)
 partial_fixpoint
 
 /-- [loops_adts::nth_shared]:
@@ -74,7 +74,7 @@ def nth_mut_loop
       let back1 := fun o1 => let l := back o1
                              List.Cons x l
       ok (o, back1)
-  | List.Nil => ok (none, fun o => List.Nil)
+  | List.Nil => ok ((none : Option T), fun o => (List.Nil : List T))
 partial_fixpoint
 
 /-- [loops_adts::nth_mut]:

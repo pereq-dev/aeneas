@@ -94,7 +94,7 @@ def no_control_flow_loop
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 62:0-68:1 -/
 @[reducible]
 def no_control_flow : RustM Unit := do
-  no_control_flow_loop (some (X.mk none)) (fun o => o)
+  no_control_flow_loop (some (X.mk (none : Option X))) (fun o => o)
 
 /-- [rust_borrow_check_issues::conditional]: loop body 0:
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 73:4-77:5 -/
@@ -120,7 +120,7 @@ def conditional_loop
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 70:0-78:1 -/
 @[reducible]
 def conditional : RustM Unit := do
-  conditional_loop (some (X.mk none)) (fun o => o)
+  conditional_loop (some (X.mk (none : Option X))) (fun o => o)
 
 /-- [rust_borrow_check_issues::unwrap_option_mut]:
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 82:0-87:1 -/
@@ -161,7 +161,8 @@ def conditional_with_indirection_loop
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 89:0-97:1 -/
 @[reducible]
 def conditional_with_indirection : RustM Unit := do
-  conditional_with_indirection_loop (some (X.mk none)) (fun o => o)
+  conditional_with_indirection_loop (some (X.mk (none : Option X)))
+    (fun o => o)
 
 /-- [rust_borrow_check_issues::conditional_with_indirection_2]: loop body 0:
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 102:4-106:5 -/
@@ -197,6 +198,7 @@ def conditional_with_indirection_2_loop
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 99:0-107:1 -/
 @[reducible]
 def conditional_with_indirection_2 (b0 : Bool) : RustM Unit := do
-  conditional_with_indirection_2_loop (some (X.mk none)) (fun o => o) b0
+  conditional_with_indirection_2_loop (some (X.mk (none : Option X)))
+    (fun o => o) b0
 
 end rust_borrow_check_issues

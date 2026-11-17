@@ -65,7 +65,7 @@ def T.get_a
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
     let o1 ← core.option.Option.as_ref val
-    ok (core.result.Result.Ok o1)
+    ok (core.result.Result.Ok o1 : core.result.Result (Option Std.U32) E)
   | core.ops.control_flow.ControlFlow.Break residual =>
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       (Option Std.U32) (core.convert.FromSame E) residual
@@ -85,7 +85,7 @@ def T.get_b
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
     let o1 ← core.option.Option.as_ref val
-    ok (core.result.Result.Ok o1)
+    ok (core.result.Result.Ok o1 : core.result.Result (Option Std.U32) E)
   | core.ops.control_flow.ControlFlow.Break residual =>
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       (Option Std.U32) (core.convert.FromSame E) residual
@@ -96,7 +96,7 @@ def T.derive
   (self : T) (v : alloc.vec.Vec Std.Usize) :
   RustM ((core.result.Result Unit E) × T)
   := do
-  ok (core.result.Result.Ok (), self)
+  ok ((core.result.Result.Ok () : core.result.Result Unit E), self)
 
 /-- [join_reduce_joined_ctx::{join_reduce_joined_ctx::T}::init]:
     Source: 'tests/src/join-reduce-joined-ctx.rs', lines 33:4-55:5
@@ -123,9 +123,11 @@ def T.init
         if b2
         then
           if b
-          then log 1#u32
-               ok (core.result.Result.Ok (), self)
-          else ok (core.result.Result.Ok (), self)
+          then
+            log 1#u32
+            ok ((core.result.Result.Ok () : core.result.Result Unit E), self)
+          else
+            ok ((core.result.Result.Ok () : core.result.Result Unit E), self)
         else
           let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r
           match cf2 with
@@ -154,7 +156,8 @@ def T.init
                     (core.slice.index.SliceIndexUsizeSlice (Option Std.U32))
                     self2.a i
                 let v := index_mut_back (some 0#u32)
-                ok (core.result.Result.Ok (), { self2 with a := v })
+                ok ((core.result.Result.Ok () : core.result.Result Unit E),
+                  { self2 with a := v })
               | core.ops.control_flow.ControlFlow.Break residual =>
                 let r3 ←
                   core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
@@ -168,7 +171,8 @@ def T.init
                 alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
                   (Option Std.U32)) self.a i
               let v := index_mut_back (some 0#u32)
-              ok (core.result.Result.Ok (), { self with a := v })
+              ok ((core.result.Result.Ok () : core.result.Result Unit E),
+                { self with a := v })
           | core.ops.control_flow.ControlFlow.Break residual =>
             let r2 ←
               core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
@@ -206,7 +210,8 @@ def T.init
               alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
                 (Option Std.U32)) self2.a i
             let v := index_mut_back (some 0#u32)
-            ok (core.result.Result.Ok (), { self2 with a := v })
+            ok ((core.result.Result.Ok () : core.result.Result Unit E),
+              { self2 with a := v })
           | core.ops.control_flow.ControlFlow.Break residual =>
             let r2 ←
               core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
@@ -220,7 +225,8 @@ def T.init
             alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
               (Option Std.U32)) self.a i
           let v := index_mut_back (some 0#u32)
-          ok (core.result.Result.Ok (), { self with a := v })
+          ok ((core.result.Result.Ok () : core.result.Result Unit E),
+            { self with a := v })
       | core.ops.control_flow.ControlFlow.Break residual =>
         let r1 ←
           core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
