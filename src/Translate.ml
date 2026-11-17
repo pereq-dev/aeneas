@@ -315,7 +315,7 @@ let translate_function_to_pure (trans_ctx : trans_ctx) (marked_ids : marked_ids)
     [-filter-trait-methods] (see {!TranslateCore.trait_method_is_filtered}): their signatures
     are still translated (they may be called directly), but their bodies are
     neither symbolically executed nor extracted (local ones are extracted as
-    axioms). Must be called before the pre-passes. *)
+    axioms). Must be called after the pre-passes. *)
 let make_filtered_trait_methods_opaque (crate : LlbcAst.crate) : LlbcAst.crate =
   if not !Config.filter_trait_impl_methods then crate
   else

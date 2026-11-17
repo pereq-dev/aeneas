@@ -3772,9 +3772,23 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
     F.pp_print_space fmt ();
     let fun_name = ctx_get_local_function span method_decl_id None ctx in
     F.pp_print_string fmt fun_name;
-    extract_generic_args span ctx fmt TypeDeclId.Set.empty
-      ~explicit:(Some trans.f.signature.explicit_info)
-      fn.binder_value.fun_generics
+    (* Filter the generics as for a call (see {!extract_App}): the method may
+       be external (e.g., a default method), with type arguments or trait
+       clauses to drop. *)
+    let generics = fn.binder_value.fun_generics in
+    let explicit = Some trans.f.signature.explicit_info in
+    match
+      fun_external_filter_types_trait_clauses (ty_to_string ctx)
+        (trait_ref_to_string ctx) method_decl_id generics.types explicit
+        generics.trait_refs ctx
+    with
+    | Ok (types, explicit, trait_refs) ->
+        extract_generic_args span ctx fmt TypeDeclId.Set.empty ~explicit
+          { generics with types; trait_refs }
+    | Error err ->
+        [%save_error] span err;
+        extract_generic_args span ctx fmt TypeDeclId.Set.empty ~explicit
+          generics
   in
 
   extract_trait_impl_item ctx fmt fun_name ty

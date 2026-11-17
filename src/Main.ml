@@ -807,11 +807,13 @@ let () =
               @ trait_impls)));
         ());
 
-      (* Make the filtered trait impl methods opaque *)
-      let m = Aeneas.Translate.make_filtered_trait_methods_opaque m in
-
       (* Apply the pre-passes *)
       let m = Aeneas.PrePasses.apply_passes m in
+
+      (* Make the filtered trait impl methods opaque. This must come after the
+         pre-passes: computing the contexts of the raw crate reports errors
+         (type aliases, mixed declaration groups) that the pre-passes fix. *)
+      let m = Aeneas.Translate.make_filtered_trait_methods_opaque m in
 
       (* Test the unit functions with the concrete interpreter *)
       if !test_unit_functions then Test.test_unit_functions m;
