@@ -1546,12 +1546,87 @@ let opt_ctx_prepare_name (meta : T.item_meta) (ctx : extraction_ctx)
     (name : llbc_name) : llbc_name =
   if meta.is_local then ctx_prepare_name meta ctx name else name
 
+(** Derive a readable, ASCII suffix from the instantiation recorded in a
+    [PeInstantiated] path element. For instance [B::new<&mut M>] (with
+    [G := &mut M]) gives [["Inst"; "MutRef_"]]: the item is named
+    [B.new.Inst.MutRef_] in Lean. Variables are written [_]. *)
+let instantiation_suffix (ctx : extraction_ctx)
+    (binder : T.generic_args T.binder) : string list =
+  let rec ty_shape (ty : T.ty) : string =
+    match ty with
+    | TVar _ -> ""
+    | TScalar st ->
+        StringUtils.capitalize_first_letter
+          (Charon.Print.scalar_type_to_string st)
+    | TRef (_, ty, RMut) -> "MutRef" ^ ty_shape ty
+    | TRef (_, ty, RShared) -> "Ref" ^ ty_shape ty
+    | TRawPtr (ty, _) -> "Ptr" ^ ty_shape ty
+    | TSlice (ty, _) -> "Slice" ^ ty_shape ty
+    | TArray (ty, _, _) -> "Array" ^ ty_shape ty
+    | TAdt { id; generics; builtin } -> (
+        let base =
+          match (builtin, TypeDeclId.Map.find_opt id ctx.crate.type_decls) with
+          | Some TBox, _ -> "Box"
+          | Some TStr, _ -> "Str"
+          | Some TTuple, _ -> "Tuple"
+          | None, Some d -> (
+              match
+                List.rev
+                  (LlbcAstUtils.strip_target_or_instantiated_suffix
+                     d.item_meta.name)
+              with
+              | T.PeIdent (s, _) :: _ -> s
+              | _ -> "Adt")
+          | None, None -> "Adt"
+        in
+        match generics.types with
+        | [] -> base
+        | tys -> base ^ "_" ^ String.concat "_" (List.map ty_shape tys) ^ "_")
+    | _ -> "X"
+  in
+  (* Top-level variables are written [_] to keep positions, except trailing
+     ones *)
+  let types =
+    List.map
+      (fun ty ->
+        match ty_shape ty with
+        | "" -> "_"
+        | s -> s)
+      binder.binder_value.types
+  in
+  let rec drop_trailing_vars l =
+    match l with
+    | "_" :: l' -> drop_trailing_vars l'
+    | _ -> l
+  in
+  let types = List.rev (drop_trailing_vars (List.rev types)) in
+  (* Keep only ASCII alphanumerics and underscores *)
+  let sanitize s =
+    String.map
+      (fun c ->
+        match c with
+        | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' -> c
+        | _ -> '_')
+      s
+  in
+  "Inst" :: List.map sanitize types
+
 (** Helper *)
 let ctx_compute_simple_name (meta : T.item_meta) (ctx : extraction_ctx)
     (name : llbc_name) : string list =
   (* Rmk.: initially we only filtered the disambiguators equal to 0 *)
+  (* An item specialized by charon (e.g. with [--monomorphize-mut]) ends with a
+     [PeInstantiated] element. It is skipped when computing the simple name:
+     we re-introduce it as an explicit suffix, derived from the shape of the
+     instantiation, to avoid clashing with the original item. *)
+  let name, inst_suffix =
+    match List.rev name with
+    | T.PeInstantiated binder :: rest ->
+        (List.rev rest, instantiation_suffix ctx binder)
+    | _ -> (name, [])
+  in
   let name = opt_ctx_prepare_name meta ctx name in
-  name_to_simple_name ctx.trans_ctx name
+  name_to_simple_name ctx.trans_ctx name @ inst_suffix
 
 (** Helper *)
 let ctx_compute_simple_type_name = ctx_compute_simple_name
