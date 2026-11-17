@@ -237,8 +237,8 @@ let () =
         " When extracting a trait impl, filter out the methods which are \
          absent from the model of the trait declaration in the target backend \
          (e.g., Lean). Trait declarations which have no model are not \
-         affected. The dropped methods are not translated at all (they are \
-         neither symbolically executed nor extracted)." );
+         affected. The dropped methods are made opaque: their \
+         signatures are still translated, their bodies are not." );
       ( "-extra-includes",
         Arg.String add_extra_includes,
         " Include additional modules at the top of every generated file. It is \
@@ -806,6 +806,9 @@ let () =
                (type_decls @ fun_decls @ global_decls @ trait_decls
               @ trait_impls)));
         ());
+
+      (* Make the filtered trait impl methods opaque *)
+      let m = Aeneas.Translate.make_filtered_trait_methods_opaque m in
 
       (* Apply the pre-passes *)
       let m = Aeneas.PrePasses.apply_passes m in
