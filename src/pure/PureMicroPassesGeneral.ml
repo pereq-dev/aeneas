@@ -2422,6 +2422,61 @@ let fun_matches_name (ctx : ctx) (fid : FunDeclId.id) pattern : bool =
   let decl = FunDeclId.Map.find fid ctx.fun_decls in
   ExtractName.match_name ctx.crate pattern decl.item_meta.name
 
+(** Evaluate [core::mem::size_of::<T>()] when [T] is a primitive integer, [bool]
+    or [char]. We assume a 64-bit target ([usize]/[isize] have 8 bytes).
+
+    The Lean model of [size_of] is an opaque constant taking a type, which can
+    not be executed (types are erased at runtime): evaluating the calls at
+    translation time makes the extracted code executable. Calls on other types
+    are left untouched. *)
+let eval_size_of_visitor (ctx : ctx) (def : fun_decl) =
+  let span = def.item_meta.span in
+  let pattern = NameMatcher.parse_pattern "core::mem::size_of" in
+  let size_of_ty (ty : ty) : int option =
+    match ty with
+    | TLiteral (TUInt ((U8 | Usize | U16 | U32 | U64 | U128) as ity)) ->
+        Some
+          (match ity with
+          | U8 -> 1
+          | U16 -> 2
+          | U32 -> 4
+          | U128 -> 16
+          | _ -> 8)
+    | TLiteral (TInt ((I8 | Isize | I16 | I32 | I64 | I128) as ity)) ->
+        Some
+          (match ity with
+          | I8 -> 1
+          | I16 -> 2
+          | I32 -> 4
+          | I128 -> 16
+          | _ -> 8)
+    | TLiteral TBool -> Some 1
+    | TLiteral TChar -> Some 4
+    | _ -> None
+  in
+  object
+    inherit [_] map_expr as super
+
+    method! visit_texpr env e =
+      match opt_destruct_function_call e with
+      | Some (Fun (FromLlbc (FunId fid, None)), { types = [ ty ]; _ }, [])
+        when fun_matches_name ctx fid pattern -> begin
+          match size_of_ty ty with
+          | Some n ->
+              let v =
+                {
+                  e = Const (VScalar (UnsignedInteger (Usize, Z.of_int n)));
+                  ty = TLiteral (TUInt Usize);
+                }
+              in
+              if is_result_ty e.ty then mk_result_ok_texpr span v else v
+          | None -> super#visit_texpr env e
+        end
+      | _ -> super#visit_texpr env e
+  end
+
+let eval_size_of = lift_expr_map_visitor eval_size_of_visitor
+
 let slice_index_mut_usize_pattern =
   NameMatcher.parse_pattern
     "core::slice::index::{core::slice::index::SliceIndex<usize, [@T], \

@@ -12,6 +12,18 @@ pub fn size_of_concrete() -> usize {
     core::mem::size_of::<u32>()
 }
 
+// Evaluated at translation time (64-bit target).
+pub fn size_of_prims() -> (usize, usize, usize, usize, usize, usize) {
+    (
+        core::mem::size_of::<u8>(),
+        core::mem::size_of::<u16>(),
+        core::mem::size_of::<i64>(),
+        core::mem::size_of::<usize>(),
+        core::mem::size_of::<bool>(),
+        core::mem::size_of::<char>(),
+    )
+}
+
 pub fn size_of_generic<T>() -> usize {
     core::mem::size_of::<T>()
 }

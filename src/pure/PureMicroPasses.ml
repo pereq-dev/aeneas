@@ -53,6 +53,8 @@ let passes :
     (* Eliminate the box functions - note that the "box" types were eliminated
        during the symbolic to pure phase: see the comments for [eliminate_box_functions] *)
     (None, "eliminate_box_functions", eliminate_box_functions);
+    (* Evaluate [size_of] on primitive types *)
+    (None, "eval_size_of", eval_size_of);
     (* Simplify some traits like [Clone::clone] for type [Box] *)
     (None, "simplify_trait_calls", simplify_trait_calls);
     (* Remove the duplicated function calls *)
