@@ -481,7 +481,16 @@ let register_obligation_names (ctx : ExtractBase.extraction_ctx)
 
 (** Emits the spec statement — the body of [def foo.spec … : Prop :=] (the
     [theorem foo.spec.proof … := by sorry] wrapper is the obligation, emitted
-    separately):
+    separately). With [~pre_in_triple:true] (functions) the precondition is the
+    precondition of the triple, so that the statement is a Hoare triple that
+    [@[spec]] (and hence [hax_mvcgen]) can use at call sites:
+    {[
+      ⦃ ⌜ (foo.pre args).holds ⌝ ⦄
+      foo args
+      ⦃ ⇓ res => ⌜ (foo.post args res).holds ⌝ ⦄
+    ]}
+    With [~pre_in_triple:false] (trait methods, fields of [Lawful] structures)
+    it is an implication outside of the triple:
     {[
       (foo.pre args).holds →
       ⦃ ⌜ True ⌝ ⦄
@@ -491,7 +500,7 @@ let register_obligation_names (ctx : ExtractBase.extraction_ctx)
     [head] is the function applied ([foo]), and [generics] the generics from
     which those of the conditions are computed. *)
 let emit_statement ctx fmt span (head : Pure.texpr) generics output_ty
-    arg_texprs res_id ~(pre : Pure.fun_decl option)
+    arg_texprs res_id ~pre_in_triple ~(pre : Pure.fun_decl option)
     ~(post : Pure.fun_decl option) =
   let open ExtractBase in
   (* Register the postcondition's result variable *)
@@ -500,18 +509,25 @@ let emit_statement ctx fmt span (head : Pure.texpr) generics output_ty
   let emit_holds = emit_holds span ctx fmt generics in
   let emit_pure k = Extract.emit_delim ~add_spaces:false fmt "⌜ " k " ⌝" in
 
-  (* Optional pre-hypothesis: [(<fn>.pre <args>).holds →]. *)
+  (* Optional pre-hypothesis, outside of the triple:
+     [(<fn>.pre <args>).holds →]. *)
   (match pre with
-  | None -> ()
-  | Some pre_fn ->
+  | Some pre_fn when not pre_in_triple ->
       line fmt (fun () ->
           emit_holds arg_texprs pre_fn;
           F.pp_print_space fmt ();
-          F.pp_print_string fmt "→"));
+          F.pp_print_string fmt "→")
+  | _ -> ());
 
-  (* The (trivial) triple precondition. *)
+  (* The triple precondition: [(<fn>.pre <args>).holds] if [pre_in_triple],
+     [True] otherwise. *)
   line fmt (fun () ->
-      emit_wp fmt (fun () -> emit_pure (fun () -> F.pp_print_string fmt "True")));
+      emit_wp fmt (fun () ->
+          emit_pure (fun () ->
+              match pre with
+              | Some pre_fn when pre_in_triple ->
+                  emit_holds arg_texprs pre_fn
+              | _ -> F.pp_print_string fmt "True")));
 
   (* The real function application [<fn> <args>], via the standard printer. *)
   line fmt (fun () ->
@@ -754,7 +770,7 @@ let emit_lawful_structure (ctx : ExtractBase.extraction_ctx) fmt
       in
       emit_statement ctx fmt span head
         (method_generics d self_ref sg)
-        output args (fresh_fvar_id ()) ~pre ~post;
+        output args (fresh_fvar_id ()) ~pre_in_triple:false ~pre ~post;
       F.pp_close_box fmt ())
     methods;
   F.pp_close_box fmt ()
@@ -861,9 +877,14 @@ let emit_spec ctx fmt (s : HaxSpecs.spec) =
           (* The leading break of the conditions separates the entry *)
           emit_conditions ctx fmt ~pre ~post;
 
-          (* Spec definition header: [def <fn>.spec <binders> : Prop :=] *)
+          (* Spec definition header: [@[reducible] def <fn>.spec <binders> : Prop :=] *)
           F.pp_print_break fmt 0 0;
           F.pp_open_vbox fmt 0;
+          (* [@[reducible]]: [@[spec]] only sees a Hoare triple through
+             reducible unfoldings, so that [@[spec] theorem foo.spec.proof :
+             foo.spec args] registers the triple with [hax_mvcgen]. *)
+          F.pp_print_string fmt "@[reducible]";
+          F.pp_print_cut fmt ();
           F.pp_open_vbox fmt ctx.indent_incr;
           F.pp_open_hovbox fmt ctx.indent_incr;
           (match fun_decl_kind_to_qualif SingleNonRec with
@@ -880,7 +901,7 @@ let emit_spec ctx fmt (s : HaxSpecs.spec) =
           (* Statement shape (the def body). *)
           emit_statement ctx fmt span
             (fun_head fn generics sg.output)
-            generics sg.output arg_texprs res_id ~pre ~post;
+            generics sg.output arg_texprs res_id ~pre_in_triple:true ~pre ~post;
           F.pp_close_box fmt ();
           (* inner vbox *)
           F.pp_close_box fmt ();
@@ -915,7 +936,9 @@ let emit_spec ctx fmt (s : HaxSpecs.spec) =
         := by sorry
     ]}
     No attribute is emitted: registering the obligation with [mvcgen] (via
-    [@[spec]]) is left to the user, who decides which specs to feed it. *)
+    [@[spec]]) is left to the user, who decides which specs to feed it. The
+    user's proved copy of a function contract can be tagged [@[spec]]: its
+    statement unfolds (reducibly) to a Hoare triple. *)
 let emit_obligation ctx fmt (o : HaxSpecs.obligation) =
   let open ExtractBase in
   match o with

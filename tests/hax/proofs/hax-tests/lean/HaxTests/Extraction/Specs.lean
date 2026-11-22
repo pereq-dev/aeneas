@@ -1528,9 +1528,9 @@ structure specs.traits.unannotated_sub.B.Lawful (Self : Type _) (BInst :
 def specs.contracts.only_requires.pre (x : Std.U32) : RustM Bool := do
   ok (x < 100#u32)
 
+@[reducible]
 def specs.contracts.only_requires.spec (x : Std.U32) : Prop :=
-  (specs.contracts.only_requires.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.only_requires.pre x).holds ⌝ ⦄
   specs.contracts.only_requires x
   ⦃ ⇓ res => ⌜ True ⌝ ⦄
 
@@ -1541,6 +1541,7 @@ def specs.contracts.only_ensures.post
   (x : Std.U32) (result : Std.U32) : RustM Bool := do
   ok (result = x)
 
+@[reducible]
 def specs.contracts.only_ensures.spec (x : Std.U32) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
   specs.contracts.only_ensures x
@@ -1559,9 +1560,9 @@ def specs.contracts.both.post
   (x : Std.U32) (result : Std.U32) : RustM Bool := do
   ok (result > x)
 
+@[reducible]
 def specs.contracts.both.spec (x : Std.U32) : Prop :=
-  (specs.contracts.both.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.both.pre x).holds ⌝ ⦄
   specs.contracts.both x
   ⦃ ⇓ res => ⌜ (specs.contracts.both.post x res).holds ⌝ ⦄
 
@@ -1571,6 +1572,7 @@ def specs.contracts.both.spec (x : Std.U32) : Prop :=
 def specs.contracts.no_args.post (_ : Unit) : RustM Bool := do
   ok true
 
+@[reducible]
 def specs.contracts.no_args.spec : Prop :=
   ⦃ ⌜ True ⌝ ⦄
   specs.contracts.no_args
@@ -1587,9 +1589,9 @@ def specs.contracts.no_args.spec : Prop :=
 def specs.contracts.zero_ret.post (r : Std.U32) : RustM Bool := do
   ok (r = 0#u32)
 
+@[reducible]
 def specs.contracts.zero_ret.spec : Prop :=
-  (specs.contracts.zero_ret.pre).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.zero_ret.pre).holds ⌝ ⦄
   specs.contracts.zero_ret
   ⦃ ⇓ res => ⌜ (specs.contracts.zero_ret.post res).holds ⌝ ⦄
 
@@ -1606,9 +1608,9 @@ def specs.contracts.returns_unit.post
   (x : Std.U32) (_ : Unit) : RustM Bool := do
   ok true
 
+@[reducible]
 def specs.contracts.returns_unit.spec (x : Std.U32) : Prop :=
-  (specs.contracts.returns_unit.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.returns_unit.pre x).holds ⌝ ⦄
   specs.contracts.returns_unit x
   ⦃ ⇓ res => ⌜ (specs.contracts.returns_unit.post x res).holds ⌝ ⦄
 
@@ -1618,9 +1620,9 @@ def specs.contracts.returns_unit.spec (x : Std.U32) : Prop :=
 def specs.contracts.block_in_requires.pre (x : Std.U32) : RustM Bool := do
   ok (x > 10#u32)
 
+@[reducible]
 def specs.contracts.block_in_requires.spec (x : Std.U32) : Prop :=
-  (specs.contracts.block_in_requires.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.block_in_requires.pre x).holds ⌝ ⦄
   specs.contracts.block_in_requires x
   ⦃ ⇓ res => ⌜ True ⌝ ⦄
 
@@ -1634,6 +1636,7 @@ def specs.contracts.returns_pair.post
   then ok (b = x)
   else ok false
 
+@[reducible]
 def specs.contracts.returns_pair.spec (x : Std.U32) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
   specs.contracts.returns_pair x
@@ -1648,6 +1651,7 @@ def specs.contracts.returns_option.post
   | core.option.Option.None => ok false
   | core.option.Option.Some v => ok (v = x)
 
+@[reducible]
 def specs.contracts.returns_option.spec (x : Std.U32) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
   specs.contracts.returns_option x
@@ -1669,9 +1673,9 @@ def specs.contracts.returns_result.post
                                ok (v = i)
   | core.result.Result.Err _ => ok false
 
+@[reducible]
 def specs.contracts.returns_result.spec (x : Std.U32) : Prop :=
-  (specs.contracts.returns_result.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.returns_result.pre x).holds ⌝ ⦄
   specs.contracts.returns_result x
   ⦃ ⇓ res => ⌜ (specs.contracts.returns_result.post x res).holds ⌝ ⦄
 
@@ -1689,9 +1693,9 @@ def specs.contracts.may_panic.post
   (x : Std.U32) (y : Std.U32) (result : Std.U32) : RustM Bool := do
   ok (result <= x)
 
+@[reducible]
 def specs.contracts.may_panic.spec (x : Std.U32) (y : Std.U32) : Prop :=
-  (specs.contracts.may_panic.pre x y).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.may_panic.pre x y).holds ⌝ ⦄
   specs.contracts.may_panic x y
   ⦃ ⇓ res => ⌜ (specs.contracts.may_panic.post x y res).holds ⌝ ⦄
 
@@ -1708,9 +1712,9 @@ def specs.contracts.explicit_panic.post
   (x : Std.U32) (result : Std.U32) : RustM Bool := do
   ok (result = x)
 
+@[reducible]
 def specs.contracts.explicit_panic.spec (x : Std.U32) : Prop :=
-  (specs.contracts.explicit_panic.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.explicit_panic.pre x).holds ⌝ ⦄
   specs.contracts.explicit_panic x
   ⦃ ⇓ res => ⌜ (specs.contracts.explicit_panic.post x res).holds ⌝ ⦄
 
@@ -1734,9 +1738,9 @@ def specs.contracts.implies_cond.post
     hax_lib.prop.Prop.Insts.CoreConvertFromBool) (core.convert.Into.Blanket
     hax_lib.prop.Prop.Insts.CoreConvertFromBool) (x >= 10#u32) (result = x)
 
+@[reducible]
 def specs.contracts.implies_cond.spec (x : Std.U32) (y : Std.U32) : Prop :=
-  (specs.contracts.implies_cond.pre x y).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.implies_cond.pre x y).holds ⌝ ⦄
   specs.contracts.implies_cond x y
   ⦃ ⇓ res => ⌜ (specs.contracts.implies_cond.post x y res).holds ⌝ ⦄
 
@@ -1759,9 +1763,9 @@ def specs.contracts.quantifiers.post
     specs.contracts.__21.ensures.closure.Insts.CoreOpsFunctionFnTupleU32Bool
     result
 
+@[reducible]
 def specs.contracts.quantifiers.spec (x : Std.U32) : Prop :=
-  (specs.contracts.quantifiers.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.quantifiers.pre x).holds ⌝ ⦄
   specs.contracts.quantifiers x
   ⦃ ⇓ res => ⌜ (specs.contracts.quantifiers.post x res).holds ⌝ ⦄
 
@@ -1788,9 +1792,9 @@ def specs.contracts.int_bounds.post
   let i3 ← hax_lib.int.Int.Insts.CoreOpsArithAddIntInt.add i1 i2
   hax_lib.int.Int.Insts.CoreCmpPartialEqInt.eq i i3
 
+@[reducible]
 def specs.contracts.int_bounds.spec (x : Std.U32) (y : Std.U32) : Prop :=
-  (specs.contracts.int_bounds.pre x y).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.int_bounds.pre x y).holds ⌝ ⦄
   specs.contracts.int_bounds x y
   ⦃ ⇓ res => ⌜ (specs.contracts.int_bounds.post x y res).holds ⌝ ⦄
 
@@ -1808,9 +1812,9 @@ def specs.contracts.helper_in_requires.post
   let i ← x + 1#u32
   ok (result = i)
 
+@[reducible]
 def specs.contracts.helper_in_requires.spec (x : Std.U32) : Prop :=
-  (specs.contracts.helper_in_requires.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.helper_in_requires.pre x).holds ⌝ ⦄
   specs.contracts.helper_in_requires x
   ⦃ ⇓ res =>
     ⌜ (specs.contracts.helper_in_requires.post x res).holds ⌝ ⦄
@@ -1830,48 +1834,67 @@ def specs.contracts.calls_contracted.post
   let i1 ← i + 1#u32
   ok (result = i1)
 
+@[reducible]
 def specs.contracts.calls_contracted.spec (x : Std.U32) : Prop :=
-  (specs.contracts.calls_contracted.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.calls_contracted.pre x).holds ⌝ ⦄
   specs.contracts.calls_contracted x
   ⦃ ⇓ res =>
     ⌜ (specs.contracts.calls_contracted.post x res).holds ⌝ ⦄
 
+/-- [hax_tests::specs::contracts::calls_both::pre]:
+    Source: 'src/specs/contracts.rs', lines 127:0-127:18 -/
+@[reducible]
+def specs.contracts.calls_both.pre (x : Std.U32) : RustM Bool := do
+  ok (x < 5#u32)
+
+/-- [hax_tests::specs::contracts::calls_both::post]:
+    Source: 'src/specs/contracts.rs', lines 128:0-128:31 -/
+@[reducible]
+def specs.contracts.calls_both.post
+  (x : Std.U32) (result : Std.U32) : RustM Bool := do
+  ok (result > x)
+
+@[reducible]
+def specs.contracts.calls_both.spec (x : Std.U32) : Prop :=
+  ⦃ ⌜ (specs.contracts.calls_both.pre x).holds ⌝ ⦄
+  specs.contracts.calls_both x
+  ⦃ ⇓ res => ⌜ (specs.contracts.calls_both.post x res).holds ⌝ ⦄
+
 /-- [hax_tests::specs::contracts::recursive::pre]:
-    Source: 'src/specs/contracts.rs', lines 126:0-126:20 -/
+    Source: 'src/specs/contracts.rs', lines 135:0-135:20 -/
 @[reducible]
 def specs.contracts.recursive.pre (n : Std.U32) : RustM Bool := do
   ok (n < 100#u32)
 
 /-- [hax_tests::specs::contracts::recursive::post]:
-    Source: 'src/specs/contracts.rs', lines 127:0-127:32 -/
+    Source: 'src/specs/contracts.rs', lines 136:0-136:32 -/
 @[reducible]
 def specs.contracts.recursive.post
   (n : Std.U32) (result : Std.U32) : RustM Bool := do
   ok (result = n)
 
+@[reducible]
 def specs.contracts.recursive.spec (n : Std.U32) : Prop :=
-  (specs.contracts.recursive.pre n).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.recursive.pre n).holds ⌝ ⦄
   specs.contracts.recursive n
   ⦃ ⇓ res => ⌜ (specs.contracts.recursive.post n res).holds ⌝ ⦄
 
 /-- [hax_tests::specs::contracts::with_loop::pre]:
-    Source: 'src/specs/contracts.rs', lines 138:0-138:20 -/
+    Source: 'src/specs/contracts.rs', lines 147:0-147:20 -/
 @[reducible]
 def specs.contracts.with_loop.pre (n : Std.U32) : RustM Bool := do
   ok (n < 100#u32)
 
 /-- [hax_tests::specs::contracts::with_loop::post]:
-    Source: 'src/specs/contracts.rs', lines 139:0-139:32 -/
+    Source: 'src/specs/contracts.rs', lines 148:0-148:32 -/
 @[reducible]
 def specs.contracts.with_loop.post
   (n : Std.U32) (result : Std.U32) : RustM Bool := do
   ok (result = n)
 
+@[reducible]
 def specs.contracts.with_loop.spec (n : Std.U32) : Prop :=
-  (specs.contracts.with_loop.pre n).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.contracts.with_loop.pre n).holds ⌝ ⦄
   specs.contracts.with_loop n
   ⦃ ⇓ res => ⌜ (specs.contracts.with_loop.post n res).holds ⌝ ⦄
 
@@ -1882,6 +1905,7 @@ def specs.arguments.named.post
   (_ : Unit) (result : Std.Usize) : RustM Bool := do
   ok (result = 0#usize)
 
+@[reducible]
 def specs.arguments.named.spec (_ : Unit) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
   specs.arguments.named ()
@@ -1901,9 +1925,9 @@ def specs.arguments.before_other.post
   (_ : Unit) (y : Std.U32) (result : Std.U32) : RustM Bool := do
   ok (result = y)
 
+@[reducible]
 def specs.arguments.before_other.spec (_ : Unit) (y : Std.U32) : Prop :=
-  (specs.arguments.before_other.pre () y).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.arguments.before_other.pre () y).holds ⌝ ⦄
   specs.arguments.before_other () y
   ⦃ ⇓ res => ⌜ (specs.arguments.before_other.post () y res).holds ⌝ ⦄
 
@@ -1924,9 +1948,9 @@ def specs.arguments.sum_fields.post
   let i ← p.x + p.y
   ok (result = i)
 
+@[reducible]
 def specs.arguments.sum_fields.spec (p : specs.arguments.Point) : Prop :=
-  (specs.arguments.sum_fields.pre p).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.arguments.sum_fields.pre p).holds ⌝ ⦄
   specs.arguments.sum_fields p
   ⦃ ⇓ res => ⌜ (specs.arguments.sum_fields.post p res).holds ⌝ ⦄
 
@@ -1946,9 +1970,9 @@ def specs.arguments.shape_len.post
   (s : specs.arguments.Shape) (result : Std.U32) : RustM Bool := do
   ok (result <= 100#u32)
 
+@[reducible]
 def specs.arguments.shape_len.spec (s : specs.arguments.Shape) : Prop :=
-  (specs.arguments.shape_len.pre s).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.arguments.shape_len.pre s).holds ⌝ ⦄
   specs.arguments.shape_len s
   ⦃ ⇓ res => ⌜ (specs.arguments.shape_len.post s res).holds ⌝ ⦄
 
@@ -1966,9 +1990,9 @@ def specs.mutable_borrows.incr.post
   let i ← x + 1#u32
   ok (x_future = i)
 
+@[reducible]
 def specs.mutable_borrows.incr.spec (x : Std.U32) : Prop :=
-  (specs.mutable_borrows.incr.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.mutable_borrows.incr.pre x).holds ⌝ ⦄
   specs.mutable_borrows.incr x
   ⦃ ⇓ res => ⌜ (specs.mutable_borrows.incr.post x res).holds ⌝ ⦄
 
@@ -1995,10 +2019,10 @@ def specs.mutable_borrows.incr_i.post
   let i3 ← i2 + 1#u32
   ok (i1 = i3)
 
+@[reducible]
 def specs.mutable_borrows.incr_i.spec (x : Slice Std.U32) (i : Std.Usize)
   : Prop :=
-  (specs.mutable_borrows.incr_i.pre x i).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.mutable_borrows.incr_i.pre x i).holds ⌝ ⦄
   specs.mutable_borrows.incr_i x i
   ⦃ ⇓ res => ⌜ (specs.mutable_borrows.incr_i.post x i res).holds ⌝ ⦄
 
@@ -2026,10 +2050,10 @@ def specs.mutable_borrows.swap_and_add.post
        else ok false
   else ok false
 
+@[reducible]
 def specs.mutable_borrows.swap_and_add.spec (x : Std.U32) (y : Std.U32)
   : Prop :=
-  (specs.mutable_borrows.swap_and_add.pre x y).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.mutable_borrows.swap_and_add.pre x y).holds ⌝ ⦄
   specs.mutable_borrows.swap_and_add x y
   ⦃ ⇓ res =>
     ⌜ (specs.mutable_borrows.swap_and_add.post x y res).holds ⌝ ⦄
@@ -2051,9 +2075,9 @@ def specs.mutable_borrows.incr_ret.post
   then ok (r = 7#u32)
   else ok false
 
+@[reducible]
 def specs.mutable_borrows.incr_ret.spec (x : Std.U8) : Prop :=
-  (specs.mutable_borrows.incr_ret.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.mutable_borrows.incr_ret.pre x).holds ⌝ ⦄
   specs.mutable_borrows.incr_ret x
   ⦃ ⇓ res => ⌜ (specs.mutable_borrows.incr_ret.post x res).holds ⌝ ⦄
 
@@ -2064,6 +2088,7 @@ def specs.mutable_borrows.read_shared.post
   (x : Std.U32) (result : Std.U32) : RustM Bool := do
   ok (result = x)
 
+@[reducible]
 def specs.mutable_borrows.read_shared.spec (x : Std.U32) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
   specs.mutable_borrows.read_shared x
@@ -2087,9 +2112,9 @@ def specs.mutable_borrows.add_assign.post
   let i ← x + y
   ok (x_future = i)
 
+@[reducible]
 def specs.mutable_borrows.add_assign.spec (x : Std.U32) (y : Std.U32) : Prop :=
-  (specs.mutable_borrows.add_assign.pre x y).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.mutable_borrows.add_assign.pre x y).holds ⌝ ⦄
   specs.mutable_borrows.add_assign x y
   ⦃ ⇓ res =>
     ⌜ (specs.mutable_borrows.add_assign.post x y res).holds ⌝ ⦄
@@ -2109,9 +2134,9 @@ def specs.generics.generic.post
   (N : Std.U32) (x : Std.U32) (result : Std.U32) : RustM Bool := do
   ok (result < N)
 
+@[reducible]
 def specs.generics.generic.spec (N : Std.U32) (x : Std.U32) : Prop :=
-  (specs.generics.generic.pre N x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.generics.generic.pre N x).holds ⌝ ⦄
   specs.generics.generic N x
   ⦃ ⇓ res => ⌜ (specs.generics.generic.post N x res).holds ⌝ ⦄
 
@@ -2137,12 +2162,12 @@ def specs.generics.trait_clause.post
   := do
   ok (result < 2000#u32)
 
+@[reducible]
 def
   specs.generics.trait_clause.spec {T : Type _} (ValInst : specs.generics.Val
                                   T) (t : T) (x : Std.U32)
   (ValInstLawful : specs.generics.Val.Lawful T ValInst) : Prop :=
-  (specs.generics.trait_clause.pre ValInst t x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.generics.trait_clause.pre ValInst t x).holds ⌝ ⦄
   specs.generics.trait_clause ValInst t x
   ⦃ ⇓ res =>
     ⌜ (specs.generics.trait_clause.post ValInst t x res).holds ⌝ ⦄
@@ -2164,12 +2189,12 @@ def specs.generics.where_clause.post
   := do
   ok (result < 1000#u32)
 
+@[reducible]
 def
   specs.generics.where_clause.spec {T : Type _} (ValInst : specs.generics.Val
                                   T) (t : T)
   (ValInstLawful : specs.generics.Val.Lawful T ValInst) : Prop :=
-  (specs.generics.where_clause.pre ValInst t).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.generics.where_clause.pre ValInst t).holds ⌝ ⦄
   specs.generics.where_clause ValInst t
   ⦃ ⇓ res =>
     ⌜ (specs.generics.where_clause.post ValInst t res).holds ⌝ ⦄
@@ -2194,13 +2219,13 @@ def specs.generics.assoc_type.post
   := do
   ok (result < 10#u32)
 
+@[reducible]
 def
   specs.generics.assoc_type.spec {P : Type _} (ProducerPU32Inst :
                                 specs.generics.Producer P Std.U32) (p : P)
   (ProducerPU32InstLawful : specs.generics.Producer.Lawful P Std.U32
   ProducerPU32Inst) : Prop :=
-  (specs.generics.assoc_type.pre ProducerPU32Inst p).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.generics.assoc_type.pre ProducerPU32Inst p).holds ⌝ ⦄
   specs.generics.assoc_type ProducerPU32Inst p
   ⦃ ⇓ res =>
     ⌜ (specs.generics.assoc_type.post ProducerPU32Inst p res).holds ⌝ ⦄
@@ -2222,10 +2247,10 @@ def specs.generics.array_index.post
   let i1 ← Array.index_usize x i
   ok (result = i1)
 
+@[reducible]
 def specs.generics.array_index.spec {N : Std.Usize} (x : Array Std.U32 N)
   (i : Std.Usize) : Prop :=
-  (specs.generics.array_index.pre x i).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.generics.array_index.pre x i).holds ⌝ ⦄
   specs.generics.array_index x i
   ⦃ ⇓ res => ⌜ (specs.generics.array_index.post x i res).holds ⌝ ⦄
 
@@ -2236,6 +2261,7 @@ def specs.generics.nothing.post
   {T : Type _} (k : Std.Usize) (o : core.option.Option T) : RustM Bool := do
   ok true
 
+@[reducible]
 def specs.generics.nothing.spec (T : Type _) (k : Std.Usize) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
   specs.generics.nothing T k
@@ -2248,6 +2274,7 @@ def specs.generics.nothing_no_args.post
   {T : Type _} (o : core.option.Option T) : RustM Bool := do
   ok true
 
+@[reducible]
 def specs.generics.nothing_no_args.spec (T : Type _) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
   specs.generics.nothing_no_args T
@@ -2262,6 +2289,7 @@ def specs.generics.of_fst.post
   := do
   ok true
 
+@[reducible]
 def specs.generics.of_fst.spec {T : Type _} (N : Std.Usize) (t : T) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
   specs.generics.of_fst N t
@@ -2277,6 +2305,7 @@ def specs.generics.empty.post
   := do
   ok true
 
+@[reducible]
 def specs.generics.empty.spec (T : Type _) (N : Std.Usize) (k : Std.Usize)
   : Prop :=
   ⦃ ⌜ True ⌝ ⦄
@@ -2293,14 +2322,14 @@ def specs.generics.first.pre
   := do
   ok true
 
+@[reducible]
 def
   specs.generics.first.spec {T : Type _} {V : Type _} (HolderVOptionInst :
                            specs.generics.Holder V (core.option.Option T))
   (v : V)
   (HolderVOptionInstLawful : specs.generics.Holder.Lawful V (core.option.Option
   T) HolderVOptionInst) : Prop :=
-  (specs.generics.first.pre HolderVOptionInst v).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.generics.first.pre HolderVOptionInst v).holds ⌝ ⦄
   specs.generics.first HolderVOptionInst v
   ⦃ ⇓ res => ⌜ True ⌝ ⦄
 
@@ -2317,9 +2346,9 @@ def specs.mutual.is_even.post (n : Std.U32) (result : Bool) : RustM Bool := do
   let i ← n % 2#u32
   ok (result = (i = 0#u32))
 
+@[reducible]
 def specs.mutual.is_even.spec (n : Std.U32) : Prop :=
-  (specs.mutual.is_even.pre n).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.mutual.is_even.pre n).holds ⌝ ⦄
   specs.mutual.is_even n
   ⦃ ⇓ res => ⌜ (specs.mutual.is_even.post n res).holds ⌝ ⦄
 
@@ -2336,9 +2365,9 @@ def specs.mutual.is_odd.post (n : Std.U32) (result : Bool) : RustM Bool := do
   let i ← n % 2#u32
   ok (result = (i = 1#u32))
 
+@[reducible]
 def specs.mutual.is_odd.spec (n : Std.U32) : Prop :=
-  (specs.mutual.is_odd.pre n).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.mutual.is_odd.pre n).holds ⌝ ⦄
   specs.mutual.is_odd n
   ⦃ ⇓ res => ⌜ (specs.mutual.is_odd.post n res).holds ⌝ ⦄
 
@@ -2355,9 +2384,9 @@ def specs.naming.foo.post (x : Std.U32) (result : Std.U32) : RustM Bool := do
   let i ← x + 1#u32
   ok (result = i)
 
+@[reducible]
 def specs.naming.foo.spec (x : Std.U32) : Prop :=
-  (specs.naming.foo.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.naming.foo.pre x).holds ⌝ ⦄
   specs.naming.foo x
   ⦃ ⇓ res => ⌜ (specs.naming.foo.post x res).holds ⌝ ⦄
 
@@ -2368,6 +2397,7 @@ def Tuple.Insts.Hax_testsSpecsArgumentsSize.len.post
   (_ : Unit) (i : Std.Usize) : RustM Bool := do
   ok true
 
+@[reducible]
 def Tuple.Insts.Hax_testsSpecsArgumentsSize.len.spec (_ : Unit) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
   Tuple.Insts.Hax_testsSpecsArgumentsSize.len ()
@@ -2392,10 +2422,10 @@ def specs.mutable_borrows.Counter.bump.post
   let i ← self_.count + 1#u32
   ok (self__future.count = i)
 
+@[reducible]
 def specs.mutable_borrows.Counter.bump.spec
   (self : specs.mutable_borrows.Counter) : Prop :=
-  (specs.mutable_borrows.Counter.bump.pre self).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.mutable_borrows.Counter.bump.pre self).holds ⌝ ⦄
   specs.mutable_borrows.Counter.bump self
   ⦃ ⇓ res =>
     ⌜ (specs.mutable_borrows.Counter.bump.post self res).holds ⌝ ⦄
@@ -2421,13 +2451,13 @@ def specs.generics.Wrapper.inner_value.post
   := do
   ok (result < 10#u32)
 
+@[reducible]
 def
   specs.generics.Wrapper.inner_value.spec {T : Type _} (ValInst :
                                          specs.generics.Val T)
   (self : specs.generics.Wrapper T)
   (ValInstLawful : specs.generics.Val.Lawful T ValInst) : Prop :=
-  (specs.generics.Wrapper.inner_value.pre ValInst self).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.generics.Wrapper.inner_value.pre ValInst self).holds ⌝ ⦄
   specs.generics.Wrapper.inner_value ValInst self
   ⦃ ⇓ res =>
     ⌜ (specs.generics.Wrapper.inner_value.post ValInst self res).holds ⌝ ⦄
@@ -2448,10 +2478,10 @@ def specs.generics.MyStruct.build.post
   := do
   ok true
 
+@[reducible]
 def specs.generics.MyStruct.build.spec (N : Std.Usize) (k : Std.Usize)
   : Prop :=
-  (specs.generics.MyStruct.build.pre N k).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.generics.MyStruct.build.pre N k).holds ⌝ ⦄
   specs.generics.MyStruct.build N k
   ⦃ ⇓ res => ⌜ (specs.generics.MyStruct.build.post k res).holds ⌝ ⦄
 
@@ -2464,6 +2494,7 @@ def specs.generics.MyStruct.get.post
   := do
   ok true
 
+@[reducible]
 def specs.generics.MyStruct.get.spec {N : Std.Usize}
   (self : specs.generics.MyStruct N) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
@@ -2479,6 +2510,7 @@ def specs.traits.basic.g.post
   := do
   ok (res <= 10#u64)
 
+@[reducible]
 def specs.traits.basic.g.spec {T : Type _} (FooInst : specs.traits.basic.Foo T)
   (x : T) (FooInstLawful : specs.traits.basic.Foo.Lawful T FooInst) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
@@ -2491,6 +2523,7 @@ def specs.traits.basic.g.spec {T : Type _} (FooInst : specs.traits.basic.Foo T)
 def specs.traits.basic.h.post (x : Std.U64) (res : Std.U64) : RustM Bool := do
   ok (res <= 10#u64)
 
+@[reducible]
 def specs.traits.basic.h.spec (x : Std.U64) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
   specs.traits.basic.h x
@@ -2516,12 +2549,12 @@ def specs.traits.supertraits.via_b.post
   := do
   ok (res >= 1#usize)
 
+@[reducible]
 def
   specs.traits.supertraits.via_b.spec {T : Type _} (BInst :
                                      specs.traits.supertraits.B T) (x : T)
   (BInstLawful : specs.traits.supertraits.B.Lawful T BInst) : Prop :=
-  (specs.traits.supertraits.via_b.pre BInst x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.traits.supertraits.via_b.pre BInst x).holds ⌝ ⦄
   specs.traits.supertraits.via_b BInst x
   ⦃ ⇓ res =>
     ⌜ (specs.traits.supertraits.via_b.post BInst x res).holds ⌝ ⦄
@@ -2540,9 +2573,9 @@ def specs.traits.supertraits.via_u8.post
   (x : Std.U8) (res : Std.Usize) : RustM Bool := do
   ok (res >= 1#usize)
 
+@[reducible]
 def specs.traits.supertraits.via_u8.spec (x : Std.U8) : Prop :=
-  (specs.traits.supertraits.via_u8.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.traits.supertraits.via_u8.pre x).holds ⌝ ⦄
   specs.traits.supertraits.via_u8 x
   ⦃ ⇓ res => ⌜ (specs.traits.supertraits.via_u8.post x res).holds ⌝ ⦄
 
@@ -2557,6 +2590,7 @@ def specs.traits.diamond.via_b.post
   then ok (res <= 100#usize)
   else ok false
 
+@[reducible]
 def
   specs.traits.diamond.via_b.spec {T : Type _} (BInst : specs.traits.diamond.B
                                  T) (x : T)
@@ -2575,6 +2609,7 @@ def specs.traits.diamond.diamond.post
   := do
   ok (res >= 2#usize)
 
+@[reducible]
 def
   specs.traits.diamond.diamond.spec {T : Type _} (CInst :
                                    specs.traits.diamond.C T) (x : T)
@@ -2594,6 +2629,7 @@ def specs.traits.generic_impl.k.post
   := do
   ok (res <= 20#u64)
 
+@[reducible]
 def
   specs.traits.generic_impl.k.spec {T : Type _} {U : Type _} (FooInst :
                                   specs.traits.generic_impl.Foo T) (SubInst :
@@ -2612,6 +2648,7 @@ def specs.traits.blanket_impl.show_generic.post
   {T : Type _} (x : T) (res : Std.U64) : RustM Bool := do
   ok (res <= 20#u64)
 
+@[reducible]
 def specs.traits.blanket_impl.show_generic.spec {T : Type _} (x : T) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
   specs.traits.blanket_impl.show_generic x
@@ -2625,6 +2662,7 @@ def specs.traits.blanket_impl.show_u64.post
   (x : Std.U64) (res : Std.U64) : RustM Bool := do
   ok (res <= 20#u64)
 
+@[reducible]
 def specs.traits.blanket_impl.show_u64.spec (x : Std.U64) : Prop :=
   ⦃ ⌜ True ⌝ ⦄
   specs.traits.blanket_impl.show_u64 x
@@ -2642,6 +2680,7 @@ def specs.traits.assoc_type_bounds.first_bar.post
   := do
   ok (res < 10#u32)
 
+@[reducible]
 def
   specs.traits.assoc_type_bounds.first_bar.spec {C : Type _} {Clause0_Item :
                                                Type _} (ContainerInst :
@@ -2666,6 +2705,7 @@ def specs.traits.assoc_type_bounds.proj.post
   := do
   ok (res < 10#u32)
 
+@[reducible]
 def
   specs.traits.assoc_type_bounds.proj.spec {S : Type _} {Clause0_Item : Type _}
                                           (SourceInst :
@@ -2693,6 +2733,7 @@ def specs.traits.builtin_bound.dup.post
   := do
   ok true
 
+@[reducible]
 def
   specs.traits.builtin_bound.dup.spec {T : Type _} (corecloneCloneInst :
                                      core.clone.Clone T) (x : T)
@@ -2713,6 +2754,7 @@ def specs.traits.trait_generics.use_conv.post
   := do
   ok (res < 10#u32)
 
+@[reducible]
 def
   specs.traits.trait_generics.use_conv.spec {C : Type _} (ConvCU8Inst :
                                            specs.traits.trait_generics.Conv C
@@ -2735,6 +2777,7 @@ def specs.traits.trait_generics.use_both.post
   := do
   ok (res < 20#u32)
 
+@[reducible]
 def
   specs.traits.trait_generics.use_both.spec {C : Type _} (ConvCU8Inst :
                                            specs.traits.trait_generics.Conv C
@@ -2773,14 +2816,14 @@ def specs.traits.assoc_consts.use_clamp.post
   let i ← BoundedInst.MAX
   ok (r <= i)
 
+@[reducible]
 def
   specs.traits.assoc_consts.use_clamp.spec {T : Type _} (BoundedInst :
                                           specs.traits.assoc_consts.Bounded T)
   (t : T) (x : Std.U32)
   (BoundedInstLawful : specs.traits.assoc_consts.Bounded.Lawful T BoundedInst)
   : Prop :=
-  (specs.traits.assoc_consts.use_clamp.pre BoundedInst t x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.traits.assoc_consts.use_clamp.pre BoundedInst t x).holds ⌝ ⦄
   specs.traits.assoc_consts.use_clamp BoundedInst t x
   ⦃ ⇓ res =>
     ⌜ (specs.traits.assoc_consts.use_clamp.post BoundedInst t x res).holds ⌝ ⦄
@@ -2805,14 +2848,14 @@ def specs.traits.const_generics.use_cg.post
   := do
   ok (res <= 4#usize)
 
+@[reducible]
 def
   specs.traits.const_generics.use_cg.spec {T : Type _} (CgT4Inst :
                                          specs.traits.const_generics.Cg T
                                          4#usize) (t : T) (x : Std.Usize)
   (CgT4InstLawful : specs.traits.const_generics.Cg.Lawful T 4#usize CgT4Inst)
   : Prop :=
-  (specs.traits.const_generics.use_cg.pre CgT4Inst t x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (specs.traits.const_generics.use_cg.pre CgT4Inst t x).holds ⌝ ⦄
   specs.traits.const_generics.use_cg CgT4Inst t x
   ⦃ ⇓ res =>
     ⌜ (specs.traits.const_generics.use_cg.post CgT4Inst t x res).holds ⌝ ⦄
@@ -2827,6 +2870,7 @@ def specs.traits.modules.impl_arg.post
   := do
   ok (res < 10#u32)
 
+@[reducible]
 def
   specs.traits.modules.impl_arg.spec {T0 : Type _} (abTInst :
                                     specs.traits.modules.a.b.T T0) (x : T0)
@@ -2846,6 +2890,7 @@ def specs.naming.lawful_binder.f.post
   := do
   ok (result = x)
 
+@[reducible]
 def
   specs.naming.lawful_binder.f.spec {T : Type _} (QuxInst : specs.naming.Qux T)
   (QuxInstLawful1 : T) (x : Std.U32)
@@ -2865,6 +2910,7 @@ def specs.traits.generic_impl.Wrapper.get.post
   := do
   ok (res <= 10#u64)
 
+@[reducible]
 def
   specs.traits.generic_impl.Wrapper.get.spec {T : Type _} (FooInst :
                                             specs.traits.generic_impl.Foo T)
@@ -2890,10 +2936,10 @@ def U32.Insts.Hax_testsSpecsTraitsImpl_contractFoo.f.post
   let i ← self_ + 1#u32
   ok (res = i)
 
+@[reducible]
 def U32.Insts.Hax_testsSpecsTraitsImpl_contractFoo.f.spec (self : Std.U32)
   : Prop :=
-  (U32.Insts.Hax_testsSpecsTraitsImpl_contractFoo.f.pre self).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (U32.Insts.Hax_testsSpecsTraitsImpl_contractFoo.f.pre self).holds ⌝ ⦄
   U32.Insts.Hax_testsSpecsTraitsImpl_contractFoo.f self
   ⦃ ⇓ res =>
     ⌜ (U32.Insts.Hax_testsSpecsTraitsImpl_contractFoo.f.post self res).holds ⌝ ⦄
@@ -2913,10 +2959,10 @@ def U32.Insts.Hax_testsSpecsTraitsImpl_contractG.g.post
   let i ← self_ + 1#u32
   ok (res = i)
 
+@[reducible]
 def U32.Insts.Hax_testsSpecsTraitsImpl_contractG.g.spec (self : Std.U32)
   : Prop :=
-  (U32.Insts.Hax_testsSpecsTraitsImpl_contractG.g.pre self).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (U32.Insts.Hax_testsSpecsTraitsImpl_contractG.g.pre self).holds ⌝ ⦄
   U32.Insts.Hax_testsSpecsTraitsImpl_contractG.g self
   ⦃ ⇓ res =>
     ⌜ (U32.Insts.Hax_testsSpecsTraitsImpl_contractG.g.post self res).holds ⌝ ⦄
@@ -2928,11 +2974,11 @@ def U32.Insts.Hax_testsSpecsTraitsAssoc_constsBounded.clamp.pre
   (self_ : Std.U32) (x : Std.U32) : RustM Bool := do
   ok (x < U32.Insts.Hax_testsSpecsTraitsAssoc_constsBounded.MAX)
 
+@[reducible]
 def U32.Insts.Hax_testsSpecsTraitsAssoc_constsBounded.clamp.spec
   (self : Std.U32) (x : Std.U32) : Prop :=
-  (U32.Insts.Hax_testsSpecsTraitsAssoc_constsBounded.clamp.pre self x).holds
-  →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ ⌜ (U32.Insts.Hax_testsSpecsTraitsAssoc_constsBounded.clamp.pre self
+          x).holds ⌝ ⦄
   U32.Insts.Hax_testsSpecsTraitsAssoc_constsBounded.clamp self x
   ⦃ ⇓ res => ⌜ True ⌝ ⦄
 

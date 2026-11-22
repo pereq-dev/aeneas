@@ -70,6 +70,6 @@ theorem
   := by
   unfold specs.traits.assoc_consts.use_clamp.spec specs.traits.assoc_consts.use_clamp
   /- The conditions of `use_clamp` are those of `clamp`, `T::MAX` being `Self::MAX` -/
-  exact BoundedInstLawful.clamp_spec t x
+  exact fun hpre => BoundedInstLawful.clamp_spec t x hpre trivial
 
 end hax_tests

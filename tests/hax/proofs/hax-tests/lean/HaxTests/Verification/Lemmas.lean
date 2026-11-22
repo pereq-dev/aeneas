@@ -31,6 +31,14 @@ theorem Aeneas.Std.RustM.holds_bind {α : Type} {m : RustM α} {f : α → RustM
   | vis i k => cases i; simp [Bind.bind] at hp
   | div => simp [Bind.bind] at hp
 
+/-- A triple with a precondition `⌜ P ⌝` (the shape of the contracts of functions) is
+a triple with a trivial precondition, under the hypothesis `P`. For proofs that need the
+precondition as a hypothesis before calling `hax_mvcgen`: `apply RustM.triple_of_pre; intro hpre`. -/
+theorem Aeneas.Std.RustM.triple_of_pre {α : Type} {P : Prop} {m : RustM α}
+    {Q} (h : P → ⦃ ⌜ True ⌝ ⦄ m ⦃ Q ⦄) :
+    ⦃ ⌜ P ⌝ ⦄ m ⦃ Q ⦄ :=
+  SPred.pure_elim' h
+
 /-- Inversion of a successful bind: `m >>= f` returns `b` iff `m` returns some `a`
 and `f a` returns `b`. Not `@[simp]`: pass it explicitly, to split a precondition
 that `holds_bind_iff` turned into an equation on a monadic computation. -/

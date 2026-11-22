@@ -415,6 +415,10 @@ theorem specs.contracts.calls_contracted.spec.proof (x : Std.U32) :
   specs.contracts.calls_contracted.spec x
   := by sorry
 
+theorem specs.contracts.calls_both.spec.proof (x : Std.U32) :
+  specs.contracts.calls_both.spec x
+  := by sorry
+
 theorem specs.contracts.recursive.spec.proof (n : Std.U32) :
   specs.contracts.recursive.spec n
   := by sorry

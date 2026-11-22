@@ -123,7 +123,9 @@ theorem specs.contracts.only_ensures.spec.proof (x : Std.U32) : specs.contracts.
   hax_mvcgen
   simp
 
-theorem specs.contracts.both.spec.proof (x : Std.U32) : specs.contracts.both.spec x := by
+/-- `@[spec]`: `hax_mvcgen` uses this contract at the call sites of `both`
+(see `specs.contracts.calls_both.spec.proof`). -/
+@[spec] theorem specs.contracts.both.spec.proof (x : Std.U32) : specs.contracts.both.spec x := by
   unfold specs.contracts.both.spec specs.contracts.both
   hax_mvcgen
   · simp; scalar_tac
@@ -193,14 +195,17 @@ theorem specs.generics.generic.spec.proof (N : Std.U32) (x : Std.U32) :
   hax_mvcgen [specs.generics.generic.pre, specs.generics.generic.post]
   · simp; scalar_tac
   · scalar_tac
+  · simp_all
 
 theorem specs.generics.trait_clause.spec.proof {T : Type} (ValInst :
                                              specs.generics.Val T)
   (t : T) (x : Std.U32) (ValInstLawful : specs.generics.Val.Lawful T ValInst) :
   specs.generics.trait_clause.spec ValInst t x ValInstLawful := by
   unfold specs.generics.trait_clause.spec specs.generics.trait_clause specs.generics.trait_clause.pre
-  simp only [bind_tc_ok, RustM.holds_bind_iff, forall_exists_index, and_imp]
-  intro b hpre hb
+  /- The precondition of the triple becomes a hypothesis -/
+  apply RustM.triple_of_pre
+  intro hpre
+  obtain ⟨b, hpre, hb⟩ := RustM.holds_bind hpre
   obtain ⟨v, hv, hpre⟩ := RustM.bind_eq_ok.1 hpre
   simp only [hv]
   obtain ⟨_, hb', hb⟩ := triple_iff_exists_ok.1 hb
@@ -214,13 +219,14 @@ theorem specs.generics.where_clause.spec.proof {T : Type} (ValInst :
   (t : T) (ValInstLawful : specs.generics.Val.Lawful T ValInst) :
   specs.generics.where_clause.spec ValInst t ValInstLawful := by
   unfold specs.generics.where_clause.spec specs.generics.where_clause specs.generics.where_clause.pre
-  simp only [bind_tc_ok, RustM.holds_bind_iff, forall_exists_index, and_imp]
-  intro b hpre hb
+  /- The precondition of the triple becomes a hypothesis -/
+  apply RustM.triple_of_pre
+  intro hpre
+  obtain ⟨b, hpre, hb⟩ := RustM.holds_bind hpre
   obtain ⟨v, hv, hpre⟩ := RustM.bind_eq_ok.1 hpre
   simp only [hv]
   simp_all
   hax_mvcgen [specs.generics.where_clause.post]
-  simp_all
 
 theorem specs.mutable_borrows.incr.spec.proof (x : Std.U32) : specs.mutable_borrows.incr.spec x := by
   unfold specs.mutable_borrows.incr.spec specs.mutable_borrows.incr
@@ -234,20 +240,7 @@ theorem specs.mutable_borrows.incr_i.spec.proof (x : Slice Std.U32) (i : Std.Usi
   := by
   unfold specs.mutable_borrows.incr_i.spec specs.mutable_borrows.incr_i
   hax_mvcgen [specs.mutable_borrows.incr_i.pre, specs.mutable_borrows.incr_i.post, core.slice.Slice.len]
-  · simp_all [core.num.U32.MAX, U32.rMax]
-    scalar_tac
-  · simp_all [core.num.U32.MAX, U32.rMax]
-    scalar_tac
-  · simp_all [core.num.U32.MAX, U32.rMax]
-    scalar_tac
-  · simp_all [core.num.U32.MAX, U32.rMax]
-    scalar_tac
-  · simp_all [core.num.U32.MAX, U32.rMax]
-    scalar_tac
-  · simp_all [core.num.U32.MAX, U32.rMax]
-    scalar_tac
-  · simp_all [core.num.U32.MAX, U32.rMax]
-    scalar_tac
+  all_goals (simp_all [core.num.U32.MAX, U32.rMax] <;> scalar_tac)
 
 theorem specs.mutable_borrows.swap_and_add.spec.proof (x : Std.U32) (y : Std.U32) :
   specs.mutable_borrows.swap_and_add.spec x y
@@ -257,6 +250,7 @@ theorem specs.mutable_borrows.swap_and_add.spec.proof (x : Std.U32) (y : Std.U32
   · simp; scalar_tac
   · scalar_tac
   · scalar_tac
+  · simp_all
 
 theorem specs.mutable_borrows.incr_ret.spec.proof (x : Std.U8) :
   specs.mutable_borrows.incr_ret.spec x
@@ -282,6 +276,7 @@ theorem specs.mutable_borrows.add_assign.spec.proof (x : Std.U32) (y : Std.U32) 
   · simp; scalar_tac
   · scalar_tac
   · scalar_tac
+  · simp_all
 
 theorem specs.generics.nothing.spec.proof (T : Type) (k : Std.Usize) :
   specs.generics.nothing.spec T k
@@ -405,6 +400,16 @@ theorem specs.contracts.calls_contracted.spec.proof (x : Std.U32) :
   · agrind
   · agrind
 
+/-- Uses the contract of the callee `both` through its `@[spec]` (no wrapper lemma,
+and `both` is not unfolded): its precondition becomes the side goal
+`decide (x < 10#u32) = true`, closed by `simp`/`scalar_tac` from `x < 5`. -/
+theorem specs.contracts.calls_both.spec.proof (x : Std.U32) :
+  specs.contracts.calls_both.spec x := by
+  unfold specs.contracts.calls_both.spec specs.contracts.calls_both
+  hax_mvcgen
+  all_goals (try simp at *)
+  all_goals scalar_tac
+
 /-- Opaque wrapper of the specification of `recursive`, so that the induction
 hypothesis is not processed by `hax_mvcgen` while it is stuck on the recursive call. -/
 def specs.contracts.recursive.Spec (n : Std.U32) : Prop :=
@@ -483,6 +488,7 @@ theorem specs.arguments.sum_fields.spec.proof (p : specs.arguments.Point) :
   · agrind
   · agrind
   · agrind
+  · simp_all
 
 theorem specs.arguments.shape_len.spec.proof
   (s : specs.arguments.Shape) : specs.arguments.shape_len.spec s := by
@@ -499,13 +505,14 @@ theorem specs.generics.assoc_type.spec.proof {P : Type} (ProducerPU32Inst :
   (ProducerPU32InstLawful : specs.generics.Producer.Lawful P Std.U32 ProducerPU32Inst) :
   specs.generics.assoc_type.spec ProducerPU32Inst p ProducerPU32InstLawful := by
   unfold specs.generics.assoc_type.spec specs.generics.assoc_type specs.generics.assoc_type.pre
-  simp only [bind_tc_ok, RustM.holds_bind_iff, forall_exists_index, and_imp]
-  intro b hpre hb
+  /- The precondition of the triple becomes a hypothesis -/
+  apply RustM.triple_of_pre
+  intro hpre
+  obtain ⟨b, hpre, hb⟩ := RustM.holds_bind hpre
   obtain ⟨v, hv, hpre⟩ := RustM.bind_eq_ok.1 hpre
   simp only [hv]
   simp_all
   hax_mvcgen [specs.generics.assoc_type.post]
-  simp_all
 
 theorem specs.generics.array_index.spec.proof {N : Std.Usize} (x : Array Std.U32 N) (i : Std.Usize) :
   specs.generics.array_index.spec x i
@@ -536,13 +543,14 @@ theorem specs.generics.Wrapper.inner_value.spec.proof {T : Type} (ValInst :
   (self : specs.generics.Wrapper T) (ValInstLawful : specs.generics.Val.Lawful T ValInst) :
   specs.generics.Wrapper.inner_value.spec ValInst self ValInstLawful := by
   unfold specs.generics.Wrapper.inner_value.spec specs.generics.Wrapper.inner_value specs.generics.Wrapper.inner_value.pre
-  simp only [bind_tc_ok, RustM.holds_bind_iff, forall_exists_index, and_imp]
-  intro b hpre hb
+  /- The precondition of the triple becomes a hypothesis -/
+  apply RustM.triple_of_pre
+  intro hpre
+  obtain ⟨b, hpre, hb⟩ := RustM.holds_bind hpre
   obtain ⟨v, hv, hpre⟩ := RustM.bind_eq_ok.1 hpre
   simp only [hv]
   simp_all
   hax_mvcgen [specs.generics.Wrapper.inner_value.post]
-  simp_all
 
 /-- `is_even` and `is_odd` call each other: their triples are proved together,
 by induction on `n`. -/

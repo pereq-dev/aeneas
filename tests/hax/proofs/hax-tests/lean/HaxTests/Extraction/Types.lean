@@ -67,7 +67,7 @@ def specs.contracts.__20.requires.closure := Std.U32
 def specs.contracts.__21.ensures.closure := Std.U32
 
 /-- [hax_tests::specs::contracts::Opaque]
-    Source: 'src/specs/contracts.rs', lines 148:0-148:14 -/
+    Source: 'src/specs/contracts.rs', lines 157:0-157:14 -/
 @[reducible]
 def specs.contracts.Opaque := Unit
 

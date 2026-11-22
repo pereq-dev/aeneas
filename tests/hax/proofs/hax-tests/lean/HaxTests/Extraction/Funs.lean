@@ -118,7 +118,7 @@ def specs.contracts.returns_option
 def specs.contracts.returns_result
   (x : Std.U32) : RustM (core.result.Result Std.U32 Unit) := do
   let i ← x + 1#u32
-  ok (core.result.Result.Ok i)
+  ok (core.result.Result.Ok i : core.result.Result Std.U32 Unit)
 
 /-- [hax_tests::specs::contracts::may_panic]:
     Source: 'src/specs/contracts.rs', lines 67:0-69:1 -/
@@ -303,8 +303,13 @@ def specs.contracts.calls_contracted (x : Std.U32) : RustM Std.U32 := do
   let i ← specs.contracts.both x
   i + 1#u32
 
+/-- [hax_tests::specs::contracts::calls_both]:
+    Source: 'src/specs/contracts.rs', lines 129:0-132:1 -/
+def specs.contracts.calls_both (x : Std.U32) : RustM Std.U32 := do
+  specs.contracts.both x
+
 /-- [hax_tests::specs::contracts::recursive]:
-    Source: 'src/specs/contracts.rs', lines 128:0-134:1 -/
+    Source: 'src/specs/contracts.rs', lines 137:0-143:1 -/
 def specs.contracts.recursive (n : Std.U32) : RustM Std.U32 := do
   if n = 0#u32
   then ok 0#u32
@@ -314,7 +319,7 @@ def specs.contracts.recursive (n : Std.U32) : RustM Std.U32 := do
 partial_fixpoint
 
 /-- [hax_tests::specs::contracts::with_loop]: loop body 0:
-    Source: 'src/specs/contracts.rs', lines 142:4-144:5 -/
+    Source: 'src/specs/contracts.rs', lines 151:4-153:5 -/
 @[rust_loop_body]
 def specs.contracts.with_loop_loop.body
   (iter : core.ops.range.Range Std.U32) (acc : Std.U32) :
@@ -330,7 +335,7 @@ def specs.contracts.with_loop_loop.body
     ok (cont (iter1, acc1))
 
 /-- [hax_tests::specs::contracts::with_loop]: loop 0:
-    Source: 'src/specs/contracts.rs', lines 142:4-144:5 -/
+    Source: 'src/specs/contracts.rs', lines 151:4-153:5 -/
 @[rust_loop]
 def specs.contracts.with_loop_loop
   (iter : core.ops.range.Range Std.U32) (acc : Std.U32) : RustM Std.U32 := do
@@ -339,7 +344,7 @@ def specs.contracts.with_loop_loop
     (iter, acc)
 
 /-- [hax_tests::specs::contracts::with_loop]:
-    Source: 'src/specs/contracts.rs', lines 140:0-146:1 -/
+    Source: 'src/specs/contracts.rs', lines 149:0-155:1 -/
 @[reducible]
 def specs.contracts.with_loop (n : Std.U32) : RustM Std.U32 := do
   specs.contracts.with_loop_loop { start := 0#u32, «end» := n } 0#u32
@@ -418,13 +423,13 @@ def specs.generics.MyStruct.get
     Source: 'src/specs/generics.rs', lines 101:0-103:1 -/
 def specs.generics.nothing
   (T : Type _) (k : Std.Usize) : RustM (core.option.Option T) := do
-  ok core.option.Option.None
+  ok (core.option.Option.None : core.option.Option T)
 
 /-- [hax_tests::specs::generics::nothing_no_args]:
     Source: 'src/specs/generics.rs', lines 107:0-109:1 -/
 def specs.generics.nothing_no_args
   (T : Type _) : RustM (core.option.Option T) := do
-  ok core.option.Option.None
+  ok (core.option.Option.None : core.option.Option T)
 
 /-- [hax_tests::specs::generics::of_fst]:
     Source: 'src/specs/generics.rs', lines 113:0-115:1 -/
@@ -438,7 +443,7 @@ def specs.generics.empty
   (T : Type _) (N : Std.Usize) (k : Std.Usize) :
   RustM (core.option.Option (specs.generics.Pair T N))
   := do
-  ok core.option.Option.None
+  ok (core.option.Option.None : core.option.Option (specs.generics.Pair T N))
 
 /-- [hax_tests::specs::generics::from_default]:
     Source: 'src/specs/generics.rs', lines 126:0-128:1 -/

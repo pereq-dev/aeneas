@@ -71,6 +71,6 @@ theorem
   := by
   unfold specs.traits.const_generics.use_cg.spec specs.traits.const_generics.use_cg
   /- The conditions of `use_cg` are those of `f` at `N := 4` -/
-  exact CgT4InstLawful.f_spec t x
+  exact fun hpre => CgT4InstLawful.f_spec t x hpre trivial
 
 end hax_tests

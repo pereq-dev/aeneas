@@ -122,6 +122,15 @@ fn calls_contracted(x: u32) -> u32 {
     both(x) + 1
 }
 
+// A caller that only relies on the contract of its callee: its proof uses the
+// proved `@[spec]` of `both` (precondition `x < 10`), without unfolding `both`
+#[requires(x < 5)]
+#[ensures(|result| result > x)]
+fn calls_both(x: u32) -> u32 {
+    let y = both(x);
+    y
+}
+
 // A recursive function
 #[requires(n < 100)]
 #[ensures(|result| result == n)]
