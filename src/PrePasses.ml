@@ -948,6 +948,8 @@ let strip_unnecessary_target_suffixes (crate : crate) : crate =
     - [TrivialClone]: internal marker trait used for some optimizations
     - [Allocator]: unstable API for custom allocators, present on Box/Vec/etc
       but not exposed to stable users
+    - [AllocatorNightly]: unstable subtrait of [Allocator], bounding the
+      allocator parameter of some Box/Vec/etc methods
 
     When we will actually need to reason about these, we will capture their
     semantic content through separation logic predicates.
@@ -971,6 +973,7 @@ let filter_marker_traits (crate : crate) : crate =
         "core::marker::Tuple";
         "core::clone::TrivialClone";
         "core::alloc::Allocator";
+        "core::alloc::AllocatorNightly";
       ]
   in
   (* Collect the trait decl ids to filter *)
