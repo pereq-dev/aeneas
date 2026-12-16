@@ -251,7 +251,7 @@ module Helpers = struct
           | FVar id -> ExtractBase.ctx_get_var span id ctx
           | _ -> (* [()] *) "_")
           (fun () ->
-            ExtractTypes.extract_ty span ctx fmt Pure.TypeDeclId.Set.empty
+            ExtractTypes.extract_ty span ctx fmt Pure.TypeDeclId.TreeSet.empty
               ~inside:false a.ty))
       args
 
@@ -625,11 +625,11 @@ let emit_lawful_type span (ctx : ExtractBase.extraction_ctx) fmt
       (Pure.TraitDeclId.Map.find_opt decl_ref.trait_decl_id
          ctx.trans_trait_decls)
   in
-  ExtractTypes.extract_generic_args span ctx fmt Pure.TypeDeclId.Set.empty
+  ExtractTypes.extract_generic_args span ctx fmt Pure.TypeDeclId.TreeSet.empty
     ~explicit
     { decl_ref.decl_generics with trait_refs = [] };
   F.pp_print_space fmt ();
-  ExtractTypes.extract_trait_ref span ctx fmt Pure.TypeDeclId.Set.empty
+  ExtractTypes.extract_trait_ref span ctx fmt Pure.TypeDeclId.TreeSet.empty
     ~inside:true tr
 
 (** Emit the binders of the trait clauses [clauses] (bound at [origin]), each
@@ -652,7 +652,7 @@ let emit_lawful_clause_binders span (ctx : ExtractBase.extraction_ctx) fmt
       in
       emit_binder ctx fmt (ExtractBase.escape_name name) (fun () ->
           ExtractTypes.extract_trait_clause_type span ctx fmt
-            Pure.TypeDeclId.Set.empty c);
+            Pure.TypeDeclId.TreeSet.empty c);
       emit_binder ctx fmt
         (ExtractBase.escape_name (lawful_binder_name name))
         (fun () -> emit_lawful_type span ctx fmt tr))
@@ -665,7 +665,7 @@ let emit_lawful_structure (ctx : ExtractBase.extraction_ctx) fmt
     (d : Pure.trait_decl) (methods : HaxSpecs.method_spec list) =
   let open ExtractBase in
   let span = d.item_meta.span in
-  let no_params_tys = Pure.TypeDeclId.Set.empty in
+  let no_params_tys = Pure.TypeDeclId.TreeSet.empty in
   let parent_field (c : Pure.trait_param) =
     lawful_binder_name
       (ctx_get_raw (Some span)
@@ -888,7 +888,7 @@ let emit_impl_binders (ctx : ExtractBase.extraction_ctx) fmt
              impl.llbc_generics impl.generics ctx
          in
          ExtractTypes.extract_generic_params span ctx fmt
-           Pure.TypeDeclId.Set.empty ~space:(Some space) Item impl.generics
+           Pure.TypeDeclId.TreeSet.empty ~space:(Some space) Item impl.generics
            (Some impl.explicit_info) type_params cg_params trait_clauses;
          ctx))
 

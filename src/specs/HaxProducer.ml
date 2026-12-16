@@ -188,9 +188,14 @@ let produce (ctx : TranslateCore.trans_ctx)
      synthesized as [ok true]. They get fresh ids, after those of the crate. *)
   let _, fresh_fun_id =
     Pure.FunDeclId.mk_stateful_generator
-      (match Pure.FunDeclId.Map.max_binding_opt ctx.crate.fun_decls with
+      (match
+         Pure.FunDeclId.Map.fold
+           (fun id _ acc ->
+             Some (Option.fold ~none:id ~some:(Pure.FunDeclId.max id) acc))
+           ctx.crate.fun_decls None
+       with
       | None -> Pure.FunDeclId.generator_zero
-      | Some (id, _) -> Pure.FunDeclId.generator_from_incr_id id)
+      | Some id -> Pure.FunDeclId.generator_from_incr_id id)
   in
   (* The condition [<m>.<suffix>] with the given [inputs] and body [ok true].
      The rest is taken from the other condition [dec]. *)
@@ -401,7 +406,7 @@ let produce (ctx : TranslateCore.trans_ctx)
   let dec_names = Hashtbl.create 16 in
   List.iter
     (fun (ft : TranslateCore.pure_fun_translation) ->
-      if Pure.FunDeclId.Set.mem ft.f.def_id !dec_set then
+      if Pure.FunDeclId.TreeSet.mem ft.f.def_id !dec_set then
         Hashtbl.replace dec_names ft.f.item_meta.name ())
     crate.fun_decls;
   (* Is [name] strictly under the name of a decoration fn? *)
