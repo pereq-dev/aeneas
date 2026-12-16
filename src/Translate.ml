@@ -611,7 +611,7 @@ let translate_crate_to_pure (crate : crate) (marked_ids : marked_ids) :
   (* Gather specs/proofs obligations *)
   let translated =
     match !Config.opt_spec_config with
-    | Some (Hax, _) -> HaxProducer.produce trans_ctx translated
+    | Some Hax -> HaxProducer.produce trans_ctx translated
     | None -> translated
   in
 
@@ -1435,10 +1435,8 @@ let extract_file (config : gen_config) (ctx : gen_ctx) (fi : extract_file_info)
         Printf.fprintf out "open RustM ControlFlow Error\n"
       end
       else Printf.fprintf out "open Aeneas Aeneas.Std RustM ControlFlow Error\n";
-      (* In Mvcgen mode, we need to open Std.Do *)
-      (match Config.spec_backend () with
-      | Some Config.Mvcgen -> Printf.fprintf out "open Std.Do\n"
-      | Some Config.Step | None -> ());
+      (* The spec statements are Hoare triples: we need to open Std.Do *)
+      if Config.spec_config_enabled () then Printf.fprintf out "open Std.Do\n";
       (* Silence the linters which would fire on generated code. *)
       List.iter
         (fun option -> Printf.fprintf out "set_option %s false\n" option)
@@ -1773,6 +1771,9 @@ let extract_translated_crate (filename : string) (dest_dir : string)
           ctx)
       ctx trans_trait_impls
   in
+
+  (* Register the names generated for the specs (after the crate items) *)
+  let ctx = ExtractSpec.register_names ctx in
 
   let module_delimiter =
     match Config.backend () with
@@ -2318,5 +2319,10 @@ let translate_crate (filename : string) (dest_dir : string)
   (* Translate the module to the pure AST *)
   let trans_ctx, trans_crate = translate_crate_to_pure crate marked_ids in
 
-  extract_translated_crate filename dest_dir subdir crate trans_ctx trans_crate
-    extracted_opaque
+  try
+    extract_translated_crate filename dest_dir subdir crate trans_ctx
+      trans_crate extracted_opaque
+  with ExtractSpec.Name_clash ->
+    (* The clashes were reported *)
+    log#serror
+      "Name clash with the names generated for the specs: no file was generated"

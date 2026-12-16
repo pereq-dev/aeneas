@@ -66,6 +66,19 @@ gmake test-paper.rs
 This runs the Charon→Aeneas pipeline and updates the generated Lean/Coq/F* files
 in `tests/`. Always regenerate after changing the compiler or the Rust source of a test.
 
+The hax tests (`tests/hax/`) are not part of `gmake test`: they go through
+`cargo hax extract` (proof scenario `hax-tests`). By default they use the release of
+[hax](https://github.com/cryspen/hax) that the test crate requires (`cargo-hax` is installed in
+`tests/hax/.hax-cache`); `HAX_DIR` selects a checkout of hax instead, with its `cargo hax` on `PATH`:
+
+```bash
+gmake test-hax                     # extract, then build the Lean output
+gmake extract-hax                  # extract only
+gmake test-hax HAX_DIR=../hax      # with a checkout of hax
+```
+
+See `tests/README.md` ("hax tests") for details.
+
 ## Adding a Unit Test
 
 When adding a new Rust test file in `tests/src/`:

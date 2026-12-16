@@ -21,8 +21,18 @@ type proof_obligation = {
 }
 [@@deriving show]
 
+(** What a spec is about *)
+let spec_subject (s : spec) : HaxSpecs.subject =
+  match s.kind with
+  | HaxSpec hs -> HaxSpecs.spec_subject hs
+
+(** What a proof obligation is about *)
+let proof_obligation_subject (o : proof_obligation) : HaxSpecs.subject =
+  match o.kind with
+  | HaxProof ho -> HaxSpecs.obligation_subject ho
+
 (** The extra Lean modules the configured spec source needs to elaborate *)
 let required_imports () : string list =
   match !Config.opt_spec_config with
-  | Some (Config.Hax, _) -> HaxSpecs.required_imports ()
+  | Some Config.Hax -> HaxSpecs.required_imports ()
   | None -> []
