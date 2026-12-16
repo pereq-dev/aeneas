@@ -14,9 +14,10 @@
 #   test-hax.sh verify [HAX_DIR]
 #       Build the extracted Lean code (`tests/hax/proofs/hax-tests/lean`)
 #       against the aeneas Lean library of this checkout and the hax Lean
-#       library. Needs `lake` on PATH. Fails if the committed
-#       `lean-toolchain` of that project differs from
-#       `backends/lean/lean-toolchain`, if an obligation of
+#       library, on the Lean toolchain of `backends/lean/lean-toolchain`
+#       (copied into the project, where it is not committed). Needs `lake` on
+#       PATH. Fails if the hax Lean library requires a newer Lean (`lake
+#       update` then moves the project to it), if an obligation of
 #       `Extraction/ProofObligations.lean` has no proof under `Verification/`
 #       (commented-out declarations do not count), or if a proof there uses
 #       `sorry`.
@@ -233,17 +234,24 @@ verify() {
     [ $# -le 1 ] || usage
     setup_hax "${1:-}"
     ln -sfn "$hax_lean" "$lean/.hax-lean"
-    if ! cmp -s "$root/backends/lean/lean-toolchain" "$lean/lean-toolchain"; then
-        echo "error: ${lean#"$root/"}/lean-toolchain differs from backends/lean/lean-toolchain:" \
-            "copy it over and commit it" >&2
-        exit 1
-    fi
+    # The project uses the toolchain of the aeneas Lean library.
+    cp "$root/backends/lean/lean-toolchain" "$lean/lean-toolchain"
     # Global, not `local`: the EXIT trap runs after `verify` has returned,
     # where a local would be unbound (`set -u`).
     log="$(mktemp)"
     trap 'rm -f "$log"' EXIT
     step "Building $(rel "$lean")"
-    (cd "$lean" && lake update && lake exe cache get && lake build 2>&1 | tee "$log")
+    (cd "$lean" && lake update)
+    # `lake update` moves the project to the newest toolchain of its
+    # dependencies: a newer one comes from the hax Lean library, which the
+    # aeneas Lean library would not build with.
+    if ! cmp -s "$root/backends/lean/lean-toolchain" "$lean/lean-toolchain"; then
+        echo "error: the hax Lean library requires $(cat "$lean/lean-toolchain")," \
+            "newer than the $(cat "$root/backends/lean/lean-toolchain") of backends/lean:" \
+            "use a release or checkout of hax (HAX_DIR) on the aeneas toolchain" >&2
+        exit 1
+    fi
+    (cd "$lean" && lake exe cache get && lake build 2>&1 | tee "$log")
     step "Checking the proofs under Verification/: one per obligation, without \`sorry\`"
     # A proof under `Verification/` must not use `sorry` (Lake replays the
     # warnings of up-to-date modules, so this also holds on rebuilds). Filtered

@@ -14,6 +14,8 @@
 /.hax-lean
 /proofs/*/lean/.hax-lean
 /proofs/*/lean/lake-manifest.json
+# Copied from `backends/lean` by `scripts/test-hax.sh verify`.
+/proofs/*/lean/lean-toolchain
 /proofs/*/lean/.lake/
 /proofs/*/lean/llbc/
 /proofs/*/lean/aeneas-error.log

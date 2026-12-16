@@ -114,9 +114,9 @@ are consumed by the producer.
   `mutual.rs`, from the 2026-10-20 rebase; failures: a crate in
   `tests/hax/failures`), and the outputs must be re-extracted with
   `make extract-hax`.
-- A bump of `backends/lean/lean-toolchain` must also update
-  `tests/hax/proofs/hax-tests/lean/lean-toolchain` (`make verify-hax` checks
-  it).
+- The `lean-toolchain` of `tests/hax/proofs/hax-tests/lean` is not committed:
+  `make verify-hax` copies `backends/lean/lean-toolchain`, and fails if the
+  hax Lean library requires a newer Lean.
 - The proof check of `scripts/test-hax.sh` (`verify`: every obligation of
   `Extraction/ProofObligations.lean` has a theorem of the same name under
   `Verification/`, without `sorry`) compares names only. Once hax runs Lean's
