@@ -78,7 +78,7 @@ let impl_params_not_in_header (ctx : extraction_ctx)
 
           method! visit_TAdt env (tref : Types.type_decl_ref) =
             match
-              TypeDeclId.Map.find_opt tref.id ctx.types_filter_type_args_map
+              TypeDeclId.TreeMap.find_opt tref.id ctx.types_filter_type_args_map
             with
             | Some keep when List.length keep = List.length tref.generics.types
               ->
