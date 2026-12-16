@@ -22,8 +22,9 @@ are consumed by the producer.
 - Decoration functions never appear as such; only as `<fn>.pre`/`<fn>.post`.
 - Arguments of spec functions are printed with `Extract.extract_App` (#58).
 - `f.spec` is `@[reducible]`, like `f.pre` and `f.post`: the obligation states
-  `f.spec args`, and the `spec` attribute only accepts it if it sees the Hoare
-  triple through the definition. The Lean test outputs are not type-checked in
+  `f.spec args`, and the `spec` attribute (which users may put on the proof of
+  an obligation) only accepts it if it sees the Hoare triple through the
+  definition. The Lean test outputs are not type-checked in
   this repository (they need `Hax`), so this is not caught by the tests.
 - Specs and obligations pass every input of the function, in order: unit
   inputs, which are extracted as `_` binders, are passed as `()` (#79).
