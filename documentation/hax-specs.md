@@ -227,9 +227,8 @@ fields); the check is case-sensitive (a method `lawful` is fine).
 - **Impl-level contracts**: see [Overview](#overview).
 - **`ProofObligations.lean` is a template**: every proof is `sorry`, and it is
   overwritten on each extraction. Copy the obligations to a handwritten file to
-  prove them. Nothing checks the copy against the template: after a
-  re-extraction, compare the two (the theorems live in `namespace <crate>`, as
-  in the generated files).
+  prove them. To check the copy against the template, use
+  `-lean-comparator` (see [Checking the proofs](#checking-the-proofs-with-lake-comparator)).
 - **Built-in instances**: an instance that Charon resolves as built-in
   (`BuiltinOrAuto`, e.g. `Clone` for a tuple) is printed as `BuiltinClone …`,
   not as a `CoreModels` instance, so no `Lawful` theorem exists for it (e.g. to
@@ -374,3 +373,29 @@ Two more lemmas there handle the other `.holds` shapes, and you pass them
 explicitly: `triple_prop_bind_iff` (`.holds` of `x >>= f` iff `x = .ok a` and
 `(f a).holds` for some `a`) and `triple_prop_pure_iff` (`(pure p).holds ↔ p`,
 not `@[simp]` because it changes how `simp_all` normalizes hypotheses).
+
+### Checking the proofs with `lake comparator`
+
+`-lean-comparator` (requires `-split-files`) writes `comparator.json` in the
+output directory (`-dest`, the root of the Lean project in the layout of
+`cargo hax`). The handwritten proofs are expected in the module
+`Verification.ProofObligations` next to the extraction directory: with
+`-subdir Lib/Extraction` (as `cargo hax` runs Aeneas),
+`Lib.Verification.ProofObligations`.
+
+```json
+{
+  "challenge_module": "Lib.Extraction.ProofObligations",
+  "solution_module": "Lib.Verification.ProofObligations",
+  "theorem_names": [ "<crate>.<impl>.Lawful", "<crate>.<fn>.spec.proof" ],
+  "permitted_axioms": [ "propext", "Quot.sound", "Classical.choice" ]
+}
+```
+
+`theorem_names` lists every obligation of `ProofObligations.lean`, with its
+full name. `lake comparator` (Lean ≥ 4.35) then checks that the solution module
+(and what it imports) proves each of them with the same statement, using no other
+axiom. The solution must not import `ProofObligations.lean`, whose theorems
+have the same names. Obligations that rely on assumed contracts (e.g. of
+opaque functions) need their axioms added to `permitted_axioms`. No file is
+written when there is no obligation.

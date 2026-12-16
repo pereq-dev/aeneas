@@ -272,6 +272,11 @@ let generate_lib_entry_point = ref false
 (** For Lean, controls whether we generate a lakefile or not. *)
 let lean_gen_lakefile = ref false
 
+(** Only for Lean, with [-specs]: write a [comparator.json] in the output
+    directory, the configuration with which [lake comparator] checks that the
+    handwritten proofs prove every proof obligation that we emit. *)
+let lean_comparator = ref false
+
 (** Only for Lean: emit a translation.json file alongside the Lean files. *)
 let emit_json = ref false
 

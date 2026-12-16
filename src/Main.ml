@@ -146,6 +146,13 @@ let () =
         " Gather and emit specs from the given source. Available: "
         ^ String.concat ", " spec_config_options
         ^ " (hax requires -core-models-lib)" );
+      ( "-lean-comparator",
+        Arg.Set lean_comparator,
+        " Write comparator.json in the output directory: the configuration \
+         with which `lake comparator` checks that the module \
+         Verification.ProofObligations, next to the extraction directory, \
+         proves all the proof obligations (Lean only, requires -specs and \
+         -split-files)" );
       ( "-emit-json",
         Arg.Set emit_json,
         " Emit a translation.json file alongside the Lean files (Lean only)" );
@@ -496,6 +503,10 @@ let () =
     "-split-files";
   check_arg_not !generate_lib_entry_point "-gen-lib-entry"
     (Option.is_some !subdir) "-subdir";
+  check_arg_implies !lean_comparator "-lean-comparator" (spec_config_enabled ())
+    "-specs";
+  check_arg_implies !lean_comparator "-lean-comparator" !split_files
+    "-split-files";
   if !lean_gen_lakefile && not (backend () = Lean) then
     fail_with_error
       "The -lean-default-lakefile option is valid only for the Lean backend";

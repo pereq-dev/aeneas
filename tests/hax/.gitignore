@@ -26,3 +26,6 @@
 /failures/*/Cargo.lock
 /failures/*/target/
 /failures/*/proofs/
+# The configuration of `lake comparator` written by `-lean-comparator`
+# (`tests/.gitignore` ignores the JSON files).
+!/proofs/*/lean/comparator.json
