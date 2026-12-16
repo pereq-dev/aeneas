@@ -105,15 +105,16 @@ def vec_clone (v : alloc.vec.Vec Std.U32) : RustM (alloc.vec.Vec Std.U32) := do
 /-- [core_models_lib_generics::rc_clone]:
     Source: 'tests/src/core-models-lib-generics.rs', lines 62:0-64:1
     Visibility: public -/
-def rc_clone (r : alloc.rc.Rc Std.U32) : RustM (alloc.rc.Rc Std.U32) := do
-  alloc.rc.Rc.Insts.CoreCloneClone.clone r
+def rc_clone
+  (r : alloc.rcs.rc.Rc Std.U32) : RustM (alloc.rcs.rc.Rc Std.U32) := do
+  alloc.rcs.rc.Rc.Insts.CoreCloneClone.clone r
 
 /-- [core_models_lib_generics::arc_clone]:
     Source: 'tests/src/core-models-lib-generics.rs', lines 66:0-68:1
     Visibility: public -/
 def arc_clone
-  (a : alloc.sync.Arc Std.U32) : RustM (alloc.sync.Arc Std.U32) := do
-  alloc.sync.Arc.Insts.CoreCloneClone.clone a
+  (a : alloc.rcs.arc.Arc Std.U32) : RustM (alloc.rcs.arc.Arc Std.U32) := do
+  alloc.rcs.arc.Arc.Insts.CoreCloneClone.clone a
 
 /-- [core_models_lib_generics::vec_eq]:
     Source: 'tests/src/core-models-lib-generics.rs', lines 71:0-73:1
