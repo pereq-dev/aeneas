@@ -1540,13 +1540,10 @@ let write_comparator_config (ctx : ExtractBase.extraction_ctx)
     let parent =
       match !Config.subdir with
       | None -> []
-      | Some subdir -> (
-          match
-            List.rev
-              (List.filter (fun s -> s <> "") (String.split_on_char '/' subdir))
-          with
-          | [] -> []
-          | _ :: rev_parent -> List.rev rev_parent)
+      | Some subdir ->
+          List.filter
+            (fun c -> c <> "" && c <> ".")
+            (String.split_on_char '/' (Filename.dirname subdir))
     in
     String.concat "." (parent @ [ "Verification"; "ProofObligations" ])
   in

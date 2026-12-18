@@ -149,8 +149,8 @@ let () =
       ( "-lean-comparator",
         Arg.Set lean_comparator,
         " Write comparator.json in the output directory: the configuration \
-         with which `lake comparator` checks that the module \
-         Verification.ProofObligations, next to the extraction directory, \
+         with which `lake comparator` checks that the module (by default \
+         Verification.ProofObligations, next to the extraction directory) \
          proves all the proof obligations (Lean only, requires -specs and \
          -split-files)" );
       ( "-lean-comparator-solution",
