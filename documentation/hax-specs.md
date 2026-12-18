@@ -378,10 +378,11 @@ not `@[simp]` because it changes how `simp_all` normalizes hypotheses).
 
 `-lean-comparator` (requires `-split-files`) writes `comparator.json` in the
 output directory (`-dest`, the root of the Lean project in the layout of
-`cargo hax`). The handwritten proofs are expected in the module
+`cargo hax`). By default, the handwritten proofs are expected in the module
 `Verification.ProofObligations` next to the extraction directory: with
 `-subdir Lib/Extraction` (as `cargo hax` runs Aeneas),
-`Lib.Verification.ProofObligations`.
+`Lib.Verification.ProofObligations`. `-lean-comparator-solution <Module>`
+names another module.
 
 ```json
 {
@@ -393,9 +394,16 @@ output directory (`-dest`, the root of the Lean project in the layout of
 ```
 
 `theorem_names` lists every obligation of `ProofObligations.lean`, with its
-full name. `lake comparator` (Lean ≥ 4.35) then checks that the solution module
-(and what it imports) proves each of them with the same statement, using no other
-axiom. The solution must not import `ProofObligations.lean`, whose theorems
-have the same names. Obligations that rely on assumed contracts (e.g. of
-opaque functions) need their axioms added to `permitted_axioms`. No file is
-written when there is no obligation.
+full name, escaped as in the Lean files (`lake comparator` reads the names as
+name literals: a component with a `-` must be written `«…»`). `lake
+comparator` (Lean ≥ 4.35) then checks that the solution module (and what it
+imports) proves each of them with the same statement, using no other axiom.
+The solution must not import `ProofObligations.lean`, whose theorems have the
+same names.
+
+`permitted_axioms` are `propext`, `Quot.sound` and `Classical.choice`, unless
+`-lean-comparator-axioms a,b,…` gives the full list: obligations that rely on
+assumed contracts (e.g. of `hax_lib::opaque` functions) need these axioms.
+
+When there is no obligation, no file is written, with a warning, and the
+`comparator.json` of a previous extraction is deleted (it would be stale).

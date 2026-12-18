@@ -62,9 +62,13 @@ are consumed by the producer.
 - `-lean-comparator` writes `comparator.json` (the configuration of
   `lake comparator`) in `-dest`, with the solution module
   `<parent of -subdir>.Verification.ProofObligations` (the layout of
-  `cargo hax`); its `theorem_names` are the names registered
-  under `ProofObligationId`, qualified with the crate namespace, so they are
-  exactly the theorems of `ProofObligations.lean`.
+  `cargo hax`) unless `-lean-comparator-solution` names one, and the
+  standard axioms unless `-lean-comparator-axioms` lists others; its
+  `theorem_names` are the names registered under `ProofObligationId`,
+  qualified with the crate namespace and escaped as in the Lean files (`lake
+  comparator` reads them with `String.toName`), so they are exactly the
+  theorems of `ProofObligations.lean`. Without obligations, it writes no
+  file and deletes a stale one, with a warning.
 
 ## Tests
 
