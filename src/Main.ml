@@ -146,6 +146,27 @@ let () =
         " Gather and emit specs from the given source. Available: "
         ^ String.concat ", " spec_config_options
         ^ " (hax requires -core-models-lib)" );
+      ( "-lean-comparator",
+        Arg.Set lean_comparator,
+        " Write comparator.json in the output directory: the configuration \
+         with which `lake comparator` checks that the module (by default \
+         Verification.ProofObligations, next to the extraction directory) \
+         proves all the proof obligations (Lean only, requires -specs and \
+         -split-files)" );
+      ( "-lean-comparator-solution",
+        Arg.String (fun m -> lean_comparator_solution := Some m),
+        " With -lean-comparator: the Lean module of the handwritten proofs, \
+         instead of Verification.ProofObligations" );
+      ( "-lean-comparator-axioms",
+        Arg.String
+          (fun s ->
+            lean_comparator_axioms :=
+              Some
+                (List.filter
+                   (fun a -> a <> "")
+                   (List.map String.trim (String.split_on_char ',' s)))),
+        " With -lean-comparator: the comma-separated axioms the proofs may \
+         use, instead of propext, Quot.sound and Classical.choice" );
       ( "-emit-json",
         Arg.Set emit_json,
         " Emit a translation.json file alongside the Lean files (Lean only)" );
@@ -496,6 +517,16 @@ let () =
     "-split-files";
   check_arg_not !generate_lib_entry_point "-gen-lib-entry"
     (Option.is_some !subdir) "-subdir";
+  check_arg_implies !lean_comparator "-lean-comparator" (spec_config_enabled ())
+    "-specs";
+  check_arg_implies !lean_comparator "-lean-comparator" !split_files
+    "-split-files";
+  check_arg_implies
+    (Option.is_some !lean_comparator_solution)
+    "-lean-comparator-solution" !lean_comparator "-lean-comparator";
+  check_arg_implies
+    (Option.is_some !lean_comparator_axioms)
+    "-lean-comparator-axioms" !lean_comparator "-lean-comparator";
   if !lean_gen_lakefile && not (backend () = Lean) then
     fail_with_error
       "The -lean-default-lakefile option is valid only for the Lean backend";

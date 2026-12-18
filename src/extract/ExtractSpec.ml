@@ -95,3 +95,13 @@ let extract_proof_obligations ctx fmt =
   List.iter
     (skip_on_failure fmt (emit_proof_obligation ctx))
     ctx.proof_obligations
+
+(** The names of the emitted proof obligations, unescaped and relative to the
+    namespace of the crate: the names {!register_names} registered (an
+    obligation without one is not emitted). *)
+let proof_obligation_names (ctx : ExtractBase.extraction_ctx) : string list =
+  List.filter_map
+    (fun (o : Spec.proof_obligation) ->
+      ExtractBase.IdMap.find_opt (ProofObligationId o.id)
+        ctx.names_maps.names_map.id_to_name)
+    ctx.proof_obligations

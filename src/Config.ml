@@ -272,6 +272,20 @@ let generate_lib_entry_point = ref false
 (** For Lean, controls whether we generate a lakefile or not. *)
 let lean_gen_lakefile = ref false
 
+(** Only for Lean, with [-specs]: write a [comparator.json] in the output
+    directory, the configuration with which [lake comparator] checks that the
+    handwritten proofs prove every proof obligation that we emit. *)
+let lean_comparator = ref false
+
+(** With [-lean-comparator]: the module of the handwritten proofs, if not
+    [Verification.ProofObligations] next to the extraction directory. *)
+let lean_comparator_solution : string option ref = ref None
+
+(** With [-lean-comparator]: the axioms the proofs may use, if not [propext],
+    [Quot.sound] and [Classical.choice] (e.g. to add the assumed contracts of
+    [hax_lib::opaque] functions). *)
+let lean_comparator_axioms : string list option ref = ref None
+
 (** Only for Lean: emit a translation.json file alongside the Lean files. *)
 let emit_json = ref false
 

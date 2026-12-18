@@ -1519,6 +1519,81 @@ let extract_file (config : gen_config) (ctx : gen_ctx) (fi : extract_file_info)
   (* Flush and close the file *)
   close_out out
 
+(** Write [comparator.json] in [dest_dir]: the configuration with which
+    [lake comparator] checks that the handwritten proofs prove the proof
+    obligations of [challenge_module], with no axiom beyond the permitted ones
+    ([-lean-comparator-axioms], by default the standard ones).
+
+    By default ([-lean-comparator-solution]), the proofs are in the module
+    [Verification.ProofObligations] next to the extraction directory: with
+    [-subdir Lib/Extraction] (the layout of [cargo hax]),
+    [Lib.Verification.ProofObligations]. [dest_dir] is meant to be the root of
+    the Lean project, where [lake comparator] looks for the file by default.
+
+    The theorem names are escaped as in the Lean files: [lake comparator] reads
+    them as name literals ([String.toName] splits them at the dots and unquotes
+    the [«…»] components). *)
+let write_comparator_config (ctx : ExtractBase.extraction_ctx)
+    (dest_dir : string) (namespace : string) (challenge_module : string) : unit
+    =
+  let default_solution_module () =
+    let parent =
+      match !Config.subdir with
+      | None -> []
+      | Some subdir ->
+          List.filter
+            (fun c -> c <> "" && c <> ".")
+            (String.split_on_char '/' (Filename.dirname subdir))
+    in
+    String.concat "." (parent @ [ "Verification"; "ProofObligations" ])
+  in
+  let solution_module =
+    match !Config.lean_comparator_solution with
+    | Some m -> m
+    | None -> default_solution_module ()
+  in
+  let axioms =
+    Option.value
+      !Config.lean_comparator_axioms
+      ~default:[ "propext"; "Quot.sound"; "Classical.choice" ]
+  in
+  let names =
+    List.map
+      (fun n ->
+        `String (namespace ^ "." ^ ExtractBase.escape_name ~qualified:true n))
+      (ExtractSpec.proof_obligation_names ctx)
+  in
+  let json : Yojson.Safe.t =
+    `Assoc
+      [
+        ("challenge_module", `String challenge_module);
+        ("solution_module", `String solution_module);
+        ("theorem_names", `List names);
+        ("permitted_axioms", `List (List.map (fun a -> `String a) axioms));
+      ]
+  in
+  let filename = Filename.concat dest_dir "comparator.json" in
+  let out = open_out filename in
+  Yojson.Safe.pretty_to_channel out json;
+  output_char out '\n';
+  close_out out;
+  log#linfo (lazy ("Generated: " ^ filename))
+
+(** With [-lean-comparator] and no proof obligation, there is nothing for
+    [lake comparator] to check: we write no [comparator.json], and delete the
+    one of a previous extraction, which would be stale. *)
+let remove_comparator_config (dest_dir : string) : unit =
+  let filename = Filename.concat dest_dir "comparator.json" in
+  if Sys.file_exists filename then (
+    Sys.remove filename;
+    [%warn_opt_span] None
+      ("-lean-comparator: there is no proof obligation; deleted the stale "
+     ^ filename))
+  else
+    [%warn_opt_span] None
+      "-lean-comparator: there is no proof obligation; no comparator.json is \
+       written"
+
 let extract_translated_crate (filename : string) (dest_dir : string)
     (subdir : string option) (crate : crate) (trans_ctx : trans_ctx)
     (trans_crate : translated_crate) (extracted_opaque : bool ref) : unit =
@@ -2194,20 +2269,24 @@ let extract_translated_crate (filename : string) (dest_dir : string)
           }
         in
         extract_file specs_config ctx file_info);
-     if trans_proof_obligations <> [] then
+     if trans_proof_obligations <> [] then (
        let obligations_config =
          { base_gen_config with extract_proof_obligations = true }
        in
+       let obligations_module = import_prefix ^ "ProofObligations" in
        let file_info =
          {
            file_info with
            filename = extract_filebasename ^ "ProofObligations" ^ ext;
-           module_name = import_prefix ^ "ProofObligations";
+           module_name = obligations_module;
            custom_msg = ": proof obligations";
            custom_includes = [ types_module; fun_module; specs_module ];
          }
        in
-       extract_file obligations_config ctx file_info)
+       extract_file obligations_config ctx file_info;
+       if !Config.lean_comparator then
+         write_comparator_config ctx dest_dir namespace obligations_module)
+     else if !Config.lean_comparator then remove_comparator_config dest_dir)
    else
      let gen_config =
        {

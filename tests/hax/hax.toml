@@ -20,9 +20,11 @@ backend = "lean"
 # `HaxTests.Assumptions.ExternalModels`. `-external-names` maps the opaque
 # functions of `external-names.json` to these models; the path is resolved
 # against the directory aeneas runs in, `tests/hax` (where `cargo hax extract`
-# runs).
+# runs). `-lean-comparator` writes `comparator.json`, for `lake comparator` to
+# check that `HaxTests.Verification.ProofObligations` proves every obligation.
 aeneas-args = [
   "-extra-includes",
   "HaxTests.Assumptions.MissingCore,HaxTests.Assumptions.ExternalModels",
   "-external-names", "external-names.json",
+  "-lean-comparator",
 ]

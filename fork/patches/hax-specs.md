@@ -59,6 +59,16 @@ are consumed by the producer.
   from `Spec.required_imports`.
 - With the default `-use-lean-modules`, the hax proof library (`Hax`) must be a
   Lean module: generated files are modules and `public import Hax`.
+- `-lean-comparator` writes `comparator.json` (the configuration of
+  `lake comparator`) in `-dest`, with the solution module
+  `<parent of -subdir>.Verification.ProofObligations` (the layout of
+  `cargo hax`) unless `-lean-comparator-solution` names one, and the
+  standard axioms unless `-lean-comparator-axioms` lists others; its
+  `theorem_names` are the names registered under `ProofObligationId`,
+  qualified with the crate namespace and escaped as in the Lean files (`lake
+  comparator` reads them with `String.toName`), so they are exactly the
+  theorems of `ProofObligations.lean`. Without obligations, it writes no
+  file and deletes a stale one, with a warning.
 
 ## Tests
 
@@ -72,7 +82,9 @@ are consumed by the producer.
   of the crate, with a comment. The exceptions are the contracts of the opaque
   functions that stay axioms (`hax-trait-specs`): they are assumed in
   `Assumptions/OpaqueContracts.lean`. `make verify-hax` checks that every
-  obligation has a proof, not commented out and without `sorry`.
+  obligation has a proof, not commented out and without `sorry`. The scenario
+  passes `-lean-comparator`: the committed `comparator.json` lists every
+  obligation.
 - The modules of `tests/hax/src/specs/`: the shape of contracts, arguments
   (unit arguments, #79), `&mut` inputs and `future`, generics, mutually
   recursive functions, trait methods (`specs/traits/condition_clauses.rs`:
@@ -122,6 +134,10 @@ are consumed by the producer.
   `Verification/`, without `sorry`) compares names only. Once hax runs Lean's
   comparator (which checks that the handwritten theorems state the extracted
   obligations and use no extra axioms), use it instead and drop this check.
+  `lake comparator` with the committed `comparator.json` (2026-12-16) finds
+  all the names but rejects statements: many proofs bind `{T : Type}` where
+  the obligation has `{T : Type _}`, and the opaque contracts are axioms
+  outside `permitted_axioms`. Fix these before switching.
 
 ## Rebase notes
 
@@ -159,3 +175,5 @@ are consumed by the producer.
 - 2026-10-23: the tests moved to `tests/hax`, extracted end-to-end with
   `cargo hax` (fork PR #83).
 - 2026-11-04: rebased on the 2026-11-02 dev (no change).
+- 2026-12-16: `-lean-comparator` (from the `-proof-manifest` flag of the
+  `export-list-of-obligations` branch).

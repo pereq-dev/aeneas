@@ -19,8 +19,9 @@
 #       PATH. Fails if the hax Lean library requires a newer Lean (`lake
 #       update` then moves the project to it), if an obligation of
 #       `Extraction/ProofObligations.lean` has no proof under `Verification/`
-#       (commented-out declarations do not count), or if a proof there uses
-#       `sorry`.
+#       (commented-out declarations do not count), if a proof there uses
+#       `sorry`, or if `comparator.json` does not list exactly these
+#       obligations.
 #
 # Where hax comes from:
 #   - Without HAX_DIR (or if it is empty), from crates.io: the release of
@@ -269,6 +270,17 @@ verify() {
     if [ -n "$missing" ]; then
         echo "error: obligations of Extraction/ProofObligations.lean without a proof in Verification/:" >&2
         echo "$missing" >&2
+        exit 1
+    fi
+    # `comparator.json` (`-lean-comparator`) lists exactly these obligations,
+    # with the namespace of the crate.
+    local ns listed
+    ns="$(sed -n 's/^namespace //p' "$lean/HaxTests/Extraction/ProofObligations.lean" | head -n 1)"
+    listed="$(sed -n '/"theorem_names"/,/]/p' "$lean/comparator.json" | grep -o '"[^"]*"' \
+              | sed -e '/^"theorem_names"$/d' -e 's/^"//' -e 's/"$//' -e "s/^$ns\.//" | sort -u)"
+    if [ "$listed" != "$obligations" ]; then
+        echo "error: the theorem_names of comparator.json differ from the obligations of Extraction/ProofObligations.lean:" >&2
+        diff <(echo "$obligations") <(echo "$listed") >&2 || true
         exit 1
     fi
 
