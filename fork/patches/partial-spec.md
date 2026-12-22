@@ -13,8 +13,8 @@ preconditions.
 - `T.step_spec`, a total-correctness `spec` whose hypotheses are the negated
   failure cases (one `h_fail_i` per disjunct, after pushing `¬` inwards) and
   the negated divergence condition, used by `step`/`step*`;
-- `T.mvcgen_spec`, an `@[spec]` triple for `mvcgen` (needs
-  `mvcgen-result-specs`).
+- `T.vcgen_spec`, an `@[spec]` lemma for `vcgen` (see `vcgen`; until that
+  patch, `T.mvcgen_spec` for `mvcgen`).
 
 A failure predicate written as `fun | C₁ => P₁ | … | _ => False` is first
 rewritten into a disjunction with `error_pred_eq_disj`.
@@ -24,8 +24,8 @@ rewritten into a disjunction with `error_pred_eq_disj`.
 - `step` never sees `partialSpec` directly, only the generated `.step_spec`.
 - `error_pred_eq_disj` enumerates exactly the constructors of `Error`.
 - The theorems that generated proofs refer to (`spec_of_partialSpec`,
-  `partialSpec_to_mvcgen`, `error_pred_eq_disj`, the `step_fail_*` lemmas,
-  `mvcgen_fail_failEq_iff`, `mvcgen_fail_False_iff` and `mvcgen_uncurry'`) are
+  `partialSpec_to_vcgen`, `error_pred_eq_disj`, the `step_fail_*` lemmas,
+  `vcgen_fail_failEq_iff`, `vcgen_fail_False_iff` and `vcgen_uncurry'`) are
   public: generated proofs live in other modules.
 
 ## Differences from upstream
@@ -40,8 +40,8 @@ rewritten into a disjunction with `error_pred_eq_disj`.
 ## Tests
 
 - `backends/lean/Aeneas/Tactic/Step/Tests/SpecPartial.lean`: `step*` and
-  `mvcgen` on single and chained `partialSpec` axioms, `#guard_msgs` on the
-  generated `step_spec`/`mvcgen_spec` (one and several error cases,
+  `vcgen` on single and chained `partialSpec` axioms, `#guard_msgs` on the
+  generated `step_spec`/`vcgen_spec` (one and several error cases,
   divergence).
 
 ## Rebase notes
@@ -62,3 +62,4 @@ rewritten into a disjunction with `error_pred_eq_disj`.
   module system (#1230).
 - 2026-10-20: ported to Lean v4.35.0 (#1417, #1448): `open Aeneas.Std` in
   `WP.lean`, deprecated `mvcgen` syntax silenced in `SpecPartial.lean`.
+- 2026-12-22: `vcgen` replaces the `mvcgen` lemmas with `vcgen` ones.
