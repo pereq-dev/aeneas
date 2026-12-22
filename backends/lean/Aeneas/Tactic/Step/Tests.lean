@@ -6,7 +6,7 @@ import Aeneas.Tactic.Step.Tests.HigherOrder
 import Aeneas.Tactic.Step.Tests.HigherOrderOption
 import Aeneas.Tactic.Step.Tests.IntroOutputs
 import Aeneas.Tactic.Step.Tests.MaxRecDepthMetavar
-import Aeneas.Tactic.Step.Tests.MvcgenSpec
+import Aeneas.Tactic.Step.Tests.VcgenSpec
 import Aeneas.Tactic.Step.Tests.ParserErrors
 import Aeneas.Tactic.Step.Tests.SpecParameters
 import Aeneas.Tactic.Step.Tests.TupleDestruct
@@ -15,7 +15,8 @@ import Aeneas.Tactic.Step.Tests.DspecInduction
 import Aeneas.Tactic.Step.Tests.IntroOutputsRecursion
 import Aeneas.Tactic.Step.Tests.ArrayFromFn
 import Aeneas.Tactic.Step.Tests.HigherOrderResult
-import Aeneas.Tactic.Step.Tests.MvcgenResult
+import Aeneas.Tactic.Step.Tests.VcgenRustM
+import Aeneas.Tactic.Step.Tests.TripleNotation
 import Aeneas.Tactic.Step.Tests.SpecPartial
 import Aeneas.Tactic.Step.Tests.EmptySubslice
 import Aeneas.Tactic.Step.Tests.PartialSpecLibrary

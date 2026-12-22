@@ -89,7 +89,7 @@ meta def prepareIntroOutputs : PrepareIntroOutputs := do
     mk_spec_bind := ``triple_step_bind
     mk_spec_bind_skip_args := 6
     prepare_intro_outputs := ``prepareIntroOutputs
-    to_mvcgen := none
+    to_vcgen := none
     liftings := #[]
   }
 

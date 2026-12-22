@@ -1212,7 +1212,7 @@ meta def evalStep
   pure usedTheorem
 
 /-- The `step` tactic is used to reason about monadic goals.
-It is a bit equivalent to the `mvcgen` tactic from the Lean standard library.
+It is a bit equivalent to the `vcgen` tactic from the Lean standard library.
 
 The `step`tactic works by looking for a suitable theorem (either provided by the user
 or looked up in the database of `step` theorems) which describes the behavior of a monadic

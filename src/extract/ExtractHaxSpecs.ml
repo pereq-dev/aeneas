@@ -146,31 +146,28 @@ let emit_statement_step ctx fmt span fn generics output_ty arg_texprs res_id pre
           F.pp_print_space fmt ();
           emit_post_content ()))
 
-(** Emits the [Mvcgen]-style spec statement — the body of
-    [def foo.spec … : Prop :=] (the
-    [@[spec] theorem foo.spec.proof … := by sorry] wrapper is the obligation,
-    emitted separately):
+(** Emits the [Vcgen]-style spec statement — the body of
+    [def foo.spec … : Prop :=] (the [theorem foo.spec.proof … := by sorry]
+    wrapper is the obligation, emitted separately):
     {[
       (foo.pre args).holds →
-      ⦃ ⌜ True ⌝ ⦄
+      ⦃ True ⦄
       foo args
-      ⦃ ⇓ res => ⌜ (foo.post args res).holds ⌝ ⦄
+      ⦃ fun res => (foo.post args res).holds ⦄
     ]} *)
-let emit_statement_mvcgen ctx fmt span fn generics output_ty arg_texprs res_id
+let emit_statement_vcgen ctx fmt span fn generics output_ty arg_texprs res_id
     pre post =
   let emit_fn_call, res_name, emit_post_content =
     emit_statement_prelude ctx fmt span fn generics output_ty arg_texprs res_id
       ~pre ~post
   in
-  let emit_pure k = Extract.emit_delim fmt "⌜" k "⌝" in
-  line fmt (fun () ->
-      emit_wp fmt (fun () -> emit_pure (fun () -> F.pp_print_string fmt "True")));
+  line fmt (fun () -> emit_wp fmt (fun () -> F.pp_print_string fmt "True"));
   line fmt emit_fn_call;
   line fmt (fun () ->
       emit_wp fmt (fun () ->
-          emit_words fmt [ "⇓"; res_name; "=>" ];
+          emit_words fmt [ "fun"; res_name; "=>" ];
           F.pp_print_space fmt ();
-          emit_pure emit_post_content))
+          emit_post_content ()))
 
 (** The spec backend selected via [-specs] (defaults to [Step]). *)
 let current_spec_backend () : Config.spec_backend =
@@ -182,7 +179,7 @@ let emit_statement ctx fmt span fn generics output_ty arg_texprs res_id pre post
     =
   let emit =
     match current_spec_backend () with
-    | Config.Mvcgen -> emit_statement_mvcgen
+    | Config.Vcgen -> emit_statement_vcgen
     | Config.Step -> emit_statement_step
   in
   emit ctx fmt span fn generics output_ty arg_texprs res_id pre post
@@ -254,8 +251,8 @@ let emit_spec ctx fmt (s : HaxSpecs.spec) opt_span =
           (* Spec definition header:
              [@[reducible] def <fn>.spec <binders> : Prop :=].
              The obligation [<fn>.spec.proof] states [<fn>.spec args]; the
-             [spec] attribute only accepts it if it can see the Hoare triple
-             through the definition, which requires [reducible]. *)
+             [vcgen] tactic that proves it only finds the Hoare triple through
+             the definition if it is [reducible]. *)
           F.pp_print_break fmt 0 0;
           F.pp_open_vbox fmt 0;
           F.pp_print_string fmt "@[reducible]";
@@ -287,10 +284,11 @@ let emit_spec ctx fmt (s : HaxSpecs.spec) opt_span =
 (** Emit one [HaxSpecs.obligation] entry as the proof obligation that discharges
     a spec's statement of correctness:
     {[
-      @[spec]/@[step]
       theorem foo.spec.proof args : foo.spec args := by sorry
     ]}
-    The attribute ([step] / [spec]) follows the configured spec backend. *)
+    With the [Step] backend, the obligation is registered with [@[step]]. With
+    [Vcgen] it has no attribute: [vcgen] does not use it at the call sites of
+    [foo], whose proofs unfold [foo] or state their own spec lemma for it. *)
 let emit_obligation ctx fmt (o : HaxSpecs.obligation) opt_span =
   let open ExtractBase in
   match o with
@@ -339,14 +337,14 @@ let emit_obligation ctx fmt (o : HaxSpecs.obligation) opt_span =
              otherwise [:= by sorry] breaks onto its own line first, and only if
              the statement box itself still overflows do the binders/type wrap.
              [extract_attributes]'s trailing break becomes a newline in the vbox. *)
-          let attr =
+          let attrs =
             match current_spec_backend () with
-            | Config.Mvcgen -> "spec"
-            | Config.Step -> "step"
+            | Config.Vcgen -> []
+            | Config.Step -> [ "step" ]
           in
           F.pp_open_vbox fmt 0;
           ExtractTypes.extract_attributes span ctx fmt parent.item_meta.name
-            None [ attr ] "" [] ~is_external:false;
+            None attrs "" [] ~is_external:false;
           (* Outer box: [<statement> := by sorry] — break before the proof first. *)
           F.pp_open_hvbox fmt ctx.indent_incr;
           (* The theorem statement: [theorem name binders : <type>]. *)
