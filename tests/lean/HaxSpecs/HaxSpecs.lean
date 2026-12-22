@@ -5,7 +5,7 @@ public import Aeneas
 public import Hax
 @[expose] public section
 open Aeneas Aeneas.Std RustM ControlFlow Error
-open Std.Do
+open _root_.Std.WP
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -211,9 +211,9 @@ def basic.only_requires.pre (x : Std.U32) : RustM Bool := do
 @[reducible]
 def basic.only_requires.spec (x : Std.U32) : Prop :=
   (basic.only_requires.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   basic.only_requires x
-  ⦃ ⇓ res => ⌜ True ⌝ ⦄
+  ⦃ fun res => True ⦄
 
 
 /-- [hax_specs::basic::only_ensures::post]:
@@ -224,9 +224,9 @@ def basic.only_ensures.post (x : Std.U32) (result : Std.U32) : RustM Bool := do
 
 @[reducible]
 def basic.only_ensures.spec (x : Std.U32) : Prop :=
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   basic.only_ensures x
-  ⦃ ⇓ res => ⌜ (basic.only_ensures.post x res).holds ⌝ ⦄
+  ⦃ fun res => (basic.only_ensures.post x res).holds ⦄
 
 
 /-- [hax_specs::basic::both::pre]:
@@ -244,9 +244,9 @@ def basic.both.post (x : Std.U32) (result : Std.U32) : RustM Bool := do
 @[reducible]
 def basic.both.spec (x : Std.U32) : Prop :=
   (basic.both.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   basic.both x
-  ⦃ ⇓ res => ⌜ (basic.both.post x res).holds ⌝ ⦄
+  ⦃ fun res => (basic.both.post x res).holds ⦄
 
 
 /-- [hax_specs::basic::returns_unit::pre]:
@@ -264,9 +264,9 @@ def basic.returns_unit.post (x : Std.U32) (_ : Unit) : RustM Bool := do
 @[reducible]
 def basic.returns_unit.spec (x : Std.U32) : Prop :=
   (basic.returns_unit.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   basic.returns_unit x
-  ⦃ ⇓ res => ⌜ (basic.returns_unit.post x res).holds ⌝ ⦄
+  ⦃ fun res => (basic.returns_unit.post x res).holds ⦄
 
 
 /-- [hax_specs::basic::block_in_requires::pre]:
@@ -278,9 +278,9 @@ def basic.block_in_requires.pre (x : Std.U32) : RustM Bool := do
 @[reducible]
 def basic.block_in_requires.spec (x : Std.U32) : Prop :=
   (basic.block_in_requires.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   basic.block_in_requires x
-  ⦃ ⇓ res => ⌜ True ⌝ ⦄
+  ⦃ fun res => True ⦄
 
 
 /-- [hax_specs::basic::returns_pair::post]:
@@ -295,9 +295,9 @@ def basic.returns_pair.post
 
 @[reducible]
 def basic.returns_pair.spec (x : Std.U32) : Prop :=
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   basic.returns_pair x
-  ⦃ ⇓ res => ⌜ (basic.returns_pair.post x res).holds ⌝ ⦄
+  ⦃ fun res => (basic.returns_pair.post x res).holds ⦄
 
 
 /-- [hax_specs::extra_args::generic::pre]:
@@ -318,9 +318,9 @@ def extra_args.generic.post
 @[reducible]
 def extra_args.generic.spec (N : Std.U32) (x : Std.U32) : Prop :=
   (extra_args.generic.pre N x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   extra_args.generic N x
-  ⦃ ⇓ res => ⌜ (extra_args.generic.post N x res).holds ⌝ ⦄
+  ⦃ fun res => (extra_args.generic.post N x res).holds ⦄
 
 
 /-- [hax_specs::extra_args::traits::pre]:
@@ -349,9 +349,9 @@ def extra_args.traits.post
 def extra_args.traits.spec {T : Type _} (ValInst : extra_args.Val T) 
   (t : T) (x : Std.U32) : Prop :=
   (extra_args.traits.pre ValInst t x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   extra_args.traits ValInst t x
-  ⦃ ⇓ res => ⌜ (extra_args.traits.post ValInst t x res).holds ⌝ ⦄
+  ⦃ fun res => (extra_args.traits.post ValInst t x res).holds ⦄
 
 
 /-- [hax_specs::future::incr::pre]:
@@ -370,9 +370,9 @@ def future.incr.post (x : Std.U32) (x_future : Std.U32) : RustM Bool := do
 @[reducible]
 def future.incr.spec (x : Std.U32) : Prop :=
   (future.incr.pre x).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   future.incr x
-  ⦃ ⇓ res => ⌜ (future.incr.post x res).holds ⌝ ⦄
+  ⦃ fun res => (future.incr.post x res).holds ⦄
 
 
 /-- [hax_specs::future::incr_i::pre]:
@@ -397,9 +397,9 @@ def future.incr_i.post
 @[reducible]
 def future.incr_i.spec (x : Slice Std.U32) (i : Std.Usize) : Prop :=
   (future.incr_i.pre x i).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   future.incr_i x i
-  ⦃ ⇓ res => ⌜ (future.incr_i.post x i res).holds ⌝ ⦄
+  ⦃ fun res => (future.incr_i.post x i res).holds ⦄
 
 
 /-- [hax_specs::future::swap_and_add::pre]:
@@ -430,9 +430,9 @@ def future.swap_and_add.post
 @[reducible]
 def future.swap_and_add.spec (x : Std.U32) (y : Std.U32) : Prop :=
   (future.swap_and_add.pre x y).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   future.swap_and_add x y
-  ⦃ ⇓ res => ⌜ (future.swap_and_add.post x y res).holds ⌝ ⦄
+  ⦃ fun res => (future.swap_and_add.post x y res).holds ⦄
 
 
 /-- [hax_specs::implicit_generics::nothing::post]:
@@ -444,9 +444,9 @@ def implicit_generics.nothing.post
 
 @[reducible]
 def implicit_generics.nothing.spec (T : Type _) (k : Std.Usize) : Prop :=
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   implicit_generics.nothing T k
-  ⦃ ⇓ res => ⌜ (implicit_generics.nothing.post k res).holds ⌝ ⦄
+  ⦃ fun res => (implicit_generics.nothing.post k res).holds ⦄
 
 
 /-- [hax_specs::implicit_generics::of_fst::post]:
@@ -461,9 +461,9 @@ def implicit_generics.of_fst.post
 @[reducible]
 def implicit_generics.of_fst.spec {T : Type _} (N : Std.Usize) (t : T)
   : Prop :=
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   implicit_generics.of_fst N t
-  ⦃ ⇓ res => ⌜ (implicit_generics.of_fst.post t res).holds ⌝ ⦄
+  ⦃ fun res => (implicit_generics.of_fst.post t res).holds ⦄
 
 
 /-- [hax_specs::implicit_generics::empty::post]:
@@ -479,9 +479,9 @@ def implicit_generics.empty.post
 @[reducible]
 def implicit_generics.empty.spec (T : Type _) (N : Std.Usize) (k : Std.Usize)
   : Prop :=
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   implicit_generics.empty T N k
-  ⦃ ⇓ res => ⌜ (implicit_generics.empty.post k res).holds ⌝ ⦄
+  ⦃ fun res => (implicit_generics.empty.post k res).holds ⦄
 
 
 /-- [hax_specs::implicit_generics::from_default::pre]:
@@ -511,11 +511,10 @@ def
                                      core.default.Default T) (k : Std.Usize)
   : Prop :=
   (implicit_generics.from_default.pre N coredefaultDefaultInst k).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   implicit_generics.from_default N coredefaultDefaultInst k
-  ⦃ ⇓ res =>
-  ⌜ (implicit_generics.from_default.post coredefaultDefaultInst k res).holds
-  ⌝ ⦄
+  ⦃ fun res =>
+  (implicit_generics.from_default.post coredefaultDefaultInst k res).holds ⦄
 
 
 /-- [hax_specs::mutual::is_even::pre]:
@@ -534,9 +533,9 @@ def mutual.is_even.post (n : Std.U32) (result : Bool) : RustM Bool := do
 @[reducible]
 def mutual.is_even.spec (n : Std.U32) : Prop :=
   (mutual.is_even.pre n).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   mutual.is_even n
-  ⦃ ⇓ res => ⌜ (mutual.is_even.post n res).holds ⌝ ⦄
+  ⦃ fun res => (mutual.is_even.post n res).holds ⦄
 
 
 /-- [hax_specs::mutual::is_odd::pre]:
@@ -555,9 +554,9 @@ def mutual.is_odd.post (n : Std.U32) (result : Bool) : RustM Bool := do
 @[reducible]
 def mutual.is_odd.spec (n : Std.U32) : Prop :=
   (mutual.is_odd.pre n).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   mutual.is_odd n
-  ⦃ ⇓ res => ⌜ (mutual.is_odd.post n res).holds ⌝ ⦄
+  ⦃ fun res => (mutual.is_odd.post n res).holds ⦄
 
 
 /-- [hax_specs::const_generic_ty::{hax_specs::const_generic_ty::MyStruct<N>}::build::pre]:
@@ -580,9 +579,9 @@ def const_generic_ty.MyStruct.build.post
 def const_generic_ty.MyStruct.build.spec (N : Std.Usize) (k : Std.Usize)
   : Prop :=
   (const_generic_ty.MyStruct.build.pre N k).holds →
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   const_generic_ty.MyStruct.build N k
-  ⦃ ⇓ res => ⌜ (const_generic_ty.MyStruct.build.post k res).holds ⌝ ⦄
+  ⦃ fun res => (const_generic_ty.MyStruct.build.post k res).holds ⦄
 
 
 /-- [hax_specs::const_generic_ty::{hax_specs::const_generic_ty::MyStruct<N>}::get::post]:
@@ -597,75 +596,59 @@ def const_generic_ty.MyStruct.get.post
 @[reducible]
 def const_generic_ty.MyStruct.get.spec {N : Std.Usize}
   (self : const_generic_ty.MyStruct N) : Prop :=
-  ⦃ ⌜ True ⌝ ⦄
+  ⦃ True ⦄
   const_generic_ty.MyStruct.get self
-  ⦃ ⇓ res => ⌜ (const_generic_ty.MyStruct.get.post self res).holds ⌝
-  ⦄
+  ⦃ fun res => (const_generic_ty.MyStruct.get.post self res).holds ⦄
 
-@[spec]
 theorem basic.only_requires.spec.proof (x : Std.U32) :
   basic.only_requires.spec x
   := by sorry
 
-@[spec]
 theorem basic.only_ensures.spec.proof (x : Std.U32) : basic.only_ensures.spec x
   := by sorry
 
-@[spec]
 theorem basic.both.spec.proof (x : Std.U32) : basic.both.spec x := by sorry
 
-@[spec]
 theorem basic.returns_unit.spec.proof (x : Std.U32) : basic.returns_unit.spec x
   := by sorry
 
-@[spec]
 theorem basic.block_in_requires.spec.proof (x : Std.U32) :
   basic.block_in_requires.spec x
   := by sorry
 
-@[spec]
 theorem basic.returns_pair.spec.proof (x : Std.U32) : basic.returns_pair.spec x
   := by sorry
 
-@[spec]
 theorem extra_args.generic.spec.proof (N : Std.U32) (x : Std.U32) :
   extra_args.generic.spec N x
   := by sorry
 
-@[spec]
 theorem extra_args.traits.spec.proof {T : Type _} (ValInst : extra_args.Val T)
   (t : T) (x : Std.U32) : extra_args.traits.spec ValInst t x
   := by sorry
 
-@[spec]
 theorem future.incr.spec.proof (x : Std.U32) : future.incr.spec x := by sorry
 
-@[spec]
 theorem future.incr_i.spec.proof (x : Slice Std.U32) (i : Std.Usize) :
   future.incr_i.spec x i
   := by sorry
 
-@[spec]
 theorem future.swap_and_add.spec.proof (x : Std.U32) (y : Std.U32) :
   future.swap_and_add.spec x y
   := by sorry
 
-@[spec]
 theorem implicit_generics.nothing.spec.proof (T : Type _) (k : Std.Usize) :
   implicit_generics.nothing.spec T k
   := by sorry
 
-@[spec]
 theorem implicit_generics.of_fst.spec.proof {T : Type _} (N : Std.Usize)
   (t : T) : implicit_generics.of_fst.spec N t
   := by sorry
 
-@[spec]
 theorem implicit_generics.empty.spec.proof (T : Type _) (N : Std.Usize)
   (k : Std.Usize) : implicit_generics.empty.spec T N k
   := by sorry
 
-@[spec]
 theorem
   implicit_generics.from_default.spec.proof {T : Type _} (N : Std.Usize)
                                            (coredefaultDefaultInst :
@@ -674,20 +657,16 @@ theorem
   implicit_generics.from_default.spec N coredefaultDefaultInst k
   := by sorry
 
-@[spec]
 theorem mutual.is_even.spec.proof (n : Std.U32) : mutual.is_even.spec n
   := by sorry
 
-@[spec]
 theorem mutual.is_odd.spec.proof (n : Std.U32) : mutual.is_odd.spec n
   := by sorry
 
-@[spec]
 theorem const_generic_ty.MyStruct.build.spec.proof (N : Std.Usize)
   (k : Std.Usize) : const_generic_ty.MyStruct.build.spec N k
   := by sorry
 
-@[spec]
 theorem const_generic_ty.MyStruct.get.spec.proof {N : Std.Usize}
   (self : const_generic_ty.MyStruct N) :
   const_generic_ty.MyStruct.get.spec self
