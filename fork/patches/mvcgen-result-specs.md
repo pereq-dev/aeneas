@@ -2,6 +2,9 @@
 
 ## Summary
 
+**Superseded by `vcgen`**, which removes the `mvcgen` support. The rest of this
+file describes the state before that patch.
+
 Makes `Std.Do`'s `mvcgen` usable on Aeneas programs (fork PRs #18, #31):
 
 - `PostCond` accessors for the error monad's post-shape (`PostCond.ok`,
@@ -40,6 +43,10 @@ Makes `Std.Do`'s `mvcgen` usable on Aeneas programs (fork PRs #18, #31):
 
 ## Rebase notes
 
+- Do not restore this code in the final state of a rebase: `vcgen` deletes or
+  restates all of it. When rebuilding the stack, this patch can be folded into
+  `vcgen`; the patches in between only need the `mvcgen` lemmas to build.
+
 - Upstream changed the monad to an ITree and added a level to the post-shape
   for "other effects" (#1180): divergence is the fourth component. Keep the
   accessors in sync with upstream's `WP` instance (`RustM.instWP` in
@@ -63,3 +70,4 @@ Makes `Std.Do`'s `mvcgen` usable on Aeneas programs (fork PRs #18, #31):
   v4.35.0 (`wp_admissible_of_div`, deprecated `mvcgen` syntax in tests).
 - 2026-12-02: ported to Lean v4.36.0 (#1547, #1595): the `mvcgen.warning`
   option is deprecated and no longer set in the tests.
+- 2026-12-22: superseded by `vcgen`.
