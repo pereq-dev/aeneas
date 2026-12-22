@@ -66,3 +66,4 @@ its no-panic condition, but the lemmas don't do that yet. Known exceptions:
 - 2026-12-02: ported to Lean v4.36.0 (#1547, #1595): the unused-tactic linter
   is off for the instantiated `mul_spec`/`div_spec`; the `mvcgen.warning`
   option is no longer set in the tests.
+- 2026-12-22: `vcgen` ports `PartialSpecLibrary.lean` from `mvcgen` to `vcgen`.
