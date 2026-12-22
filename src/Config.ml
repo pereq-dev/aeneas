@@ -29,7 +29,7 @@ let set_backend (b : string) : unit =
 (** {1 Specs config} *)
 
 type spec_source = Hax
-type spec_backend = Mvcgen | Step
+type spec_backend = Vcgen | Step
 type spec_config = spec_source * spec_backend
 
 let spec_config_options = [ "hax"; "hax-step" ]
@@ -37,7 +37,7 @@ let spec_config_options = [ "hax"; "hax-step" ]
 (** Utility to compute a spec source from an input parameter *)
 let spec_config_of_string (s : string) : spec_config option =
   match s with
-  | "hax" | "Hax" -> Some (Hax, Mvcgen)
+  | "hax" | "Hax" -> Some (Hax, Vcgen)
   | "hax-step" | "Hax-Step" -> Some (Hax, Step)
   | _ -> None
 
