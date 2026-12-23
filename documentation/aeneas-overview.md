@@ -270,6 +270,10 @@ The `⦃ ... ⦄` notation expresses weakest preconditions over `RustM` values:
   the backward continuation:
   `f ⦃ x back => P x back ⦄`
 
+The binder is mandatory: write `f x ⦃ r => post r ⦄`, not `f x ⦃ post ⦄`. This
+distinguishes the notation from the triples `⦃ P ⦄ f x ⦃ Q ⦄` of Lean's `Std.WP`,
+which the `vcgen` tactic works on.
+
 This notation lets you state that the function succeeds and its result satisfies
 the postcondition.
 

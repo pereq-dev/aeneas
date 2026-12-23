@@ -184,16 +184,20 @@ open Aeneas.Std WP RustM
 
 /-!
 # Hoare triple notation and elaboration
+
+`x ⦃ r => Q r ⦄` stands for `spec x (fun r => Q r)`, and `x ⦃ r => Q r ⦄div` for `dspec`.
+
+The binders are mandatory: they tell this notation apart from Lean's `Std.WP` triples
+`⦃ P ⦄ x ⦃ Q ⦄`, in which `x ⦃ Q ⦄` would otherwise be parsed as the program. The `atomic` makes the
+parser give the `⦃` back when no `binders =>` follows, so that Lean's notation can take it.
 -/
 
 /- We use a priority of 55 for the inner term, which is exactly the priority for `|||`.
 This way we can expressions like: `x + y ⦃ z => ... ⦄` without having to put parentheses around `x + y`. -/
-scoped syntax:54 term:55 " ⦃ " term+ " => " term " ⦄" : term
-scoped syntax:54 term:55 " ⦃ " term " ⦄" : term
+scoped syntax:54 term:55 atomic(" ⦃ " term+ " => ") term " ⦄" : term
 
 -- for dspec
-scoped syntax:54 term:55 " ⦃ " term+ " => " term " ⦄div" : term
-scoped syntax:54 term:55 " ⦃ " term " ⦄div" : term
+scoped syntax:54 term:55 atomic(" ⦃ " term+ " => ") term " ⦄div" : term
 
 open Lean PrettyPrinter
 
@@ -296,11 +300,6 @@ macro_rules
   | `($e ⦃ $x $xs:term* => $p ⦄div) => do
     let post ← mkPost p (x :: xs.toList)
     `(Aeneas.Std.WP.dspec $e $post)
-
-/-- Macro expansion for predicate with no arrow -/
-macro_rules
-  | `($e ⦃ $p ⦄) => do `(_root_.Aeneas.Std.WP.spec $e $p)
-  | `($e ⦃ $p ⦄div) => do `(_root_.Aeneas.Std.WP.dspec $e $p)
 
 /-!
 # Pretty-printing
@@ -418,27 +417,33 @@ where
     else
       return (#[], ← delab)
 
+/-- Delaborate a postcondition into its binders and body. The notation needs at least one binder, so
+a postcondition without any, such as a variable `post`, is printed as `r => post r`. -/
+private meta def delabPost : DelabM (Array Term × Term) := do
+  let (binders, body) ← delabPostBinders
+  if binders.size > 0 then return (binders, body)
+  let post ← getExpr
+  let .forallE _ dom _ _ ← Meta.whnf (← Meta.inferType post) | failure
+  let name := (← getLCtx).getUnusedName `r
+  let expanded := Expr.lam name dom (.app post (.bvar 0)) .default
+  withTheReader SubExpr (fun s => { s with expr := expanded }) do
+    enterLams #[] fun entries => delabBinders entries.toList delab
+
 /-- Delaborator for `WP.spec e post` → `e ⦃ binders => body ⦄`. -/
 @[scoped delab app.Aeneas.Std.WP.spec]
 meta def delabSpec : Delab := do
   guard $ (← getExpr).isAppOfArity' ``spec 3
   let monadExpr ← withNaryArg 1 delab
-  let (binders, bodyTerm) ← withNaryArg 2 delabPostBinders
-  if binders.size == 0 then
-    `($monadExpr ⦃ $bodyTerm ⦄)
-  else
-    `($monadExpr ⦃ $(binders[0]!) $(binders.drop 1)* => $bodyTerm ⦄)
+  let (binders, bodyTerm) ← withNaryArg 2 delabPost
+  `($monadExpr ⦃ $(binders[0]!) $(binders.drop 1)* => $bodyTerm ⦄)
 
 /-- Delaborator for `WP.dspec e post` → `e ⦃ binders => body ⦄div`. -/
 @[scoped delab app.Aeneas.Std.WP.dspec]
 meta def delabDSpec : Delab := do
   guard $ (← getExpr).isAppOfArity' ``dspec 3
   let monadExpr ← withNaryArg 1 delab
-  let (binders, bodyTerm) ← withNaryArg 2 delabPostBinders
-  if binders.size == 0 then
-    `($monadExpr ⦃ $bodyTerm ⦄div)
-  else
-    `($monadExpr ⦃ $(binders[0]!) $(binders.drop 1)* => $bodyTerm ⦄div)
+  let (binders, bodyTerm) ← withNaryArg 2 delabPost
+  `($monadExpr ⦃ $(binders[0]!) $(binders.drop 1)* => $bodyTerm ⦄div)
 
 /-!
 # Tests
@@ -450,6 +455,15 @@ meta def delabDSpec : Delab := do
 /-- error: unsolved goals
 ⊢ ok 0 ⦃ x✝ => True ⦄ -/
 #guard_msgs in example : spec (ok 0) fun _ => True := by done
+/-- error: unsolved goals
+post : Nat → Prop
+⊢ ok 0 ⦃ r => post r ⦄ -/
+#guard_msgs in example (post : Nat → Prop) : spec (ok 0) post := by done
+/-- error: unsolved goals
+post : Nat → Nat → Prop
+r : Nat
+⊢ ok 0 ⦃ r_1 => post r r_1 ⦄div -/
+#guard_msgs in example (post : Nat → Nat → Prop) (r : Nat) : dspec (ok 0) (post r) := by done
 /-- error: unsolved goals
 ⊢ ok 0 ⦃ x✝ => True ⦄ -/
 #guard_msgs in example : ok 0 ⦃ _ => True ⦄ := by done
@@ -472,8 +486,8 @@ meta def delabDSpec : Delab := do
 #guard_msgs in example : ok (0, 1, true) ⦃ x y z => x = 0 ∧ y = 1 ∧ z ⦄ := by done
 /-- error: unsolved goals
 ⊢ let P := fun x => x = 0;
-  ok 0 ⦃ P ⦄ -/
-#guard_msgs in example : let P (x : Nat) := x = 0; ok 0 ⦃ P ⦄ := by done
+  ok 0 ⦃ r => P r ⦄ -/
+#guard_msgs in example : let P (x : Nat) := x = 0; ok 0 ⦃ r => P r ⦄ := by done
 
 /-! ### Mixed tuple / scalar binders -/
 
@@ -766,12 +780,12 @@ theorem loop.spec {α : Type u} {β : Type v} {γ : Type w}
       | .done y => post y
       | .cont x' => inv x' ∧ wf.rel (measure x') (measure x) ⦄)
   (hInv : inv x) :
-  loop body x ⦃ post ⦄ := by
-  suffices ∀ x' x, measure x = x' → inv x → loop body x ⦃ post ⦄
+  loop body x ⦃ r => post r ⦄ := by
+  suffices ∀ x' x, measure x = x' → inv x → loop body x ⦃ r => post r ⦄
     by apply this <;> first | rfl | assumption
   apply @wf.wf.fix γ (fun x' =>
     ∀ x, measure x = x' →
-    inv x → loop body x ⦃ post ⦄)
+    inv x → loop body x ⦃ r => post r ⦄)
   intro y ih x eq ix
   subst eq
   unfold loop
@@ -792,7 +806,7 @@ theorem loop.spec_decr_nat {α : Type u} {β : Type v}
       | .done y => post y
       | .cont x' => inv x' ∧ measure x' < measure x ⦄)
   (hInv : inv x) :
-  loop body x ⦃ post ⦄ := by
+  loop body x ⦃ r => post r ⦄ := by
   have := loop.spec measure inv post body x hBody hInv
   apply this
 

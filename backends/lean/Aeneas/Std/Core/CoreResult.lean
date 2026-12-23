@@ -38,7 +38,7 @@ the postcondition of the closure, which `step` can infer with `+inferPost`. -/
 @[step]
 theorem core.result.Result.map.spec_Ok {T E U F : Type _}
     (fnOnce : core.ops.function.FnOnce F T U) (value : T) (f : F) {post : T → U → Prop}
-    (hf : fnOnce.call_once f value ⦃ post value ⦄) :
+    (hf : fnOnce.call_once f value ⦃ r => post value r ⦄) :
     core.result.Result.map fnOnce (.Ok value : core.result.Result T E) f ⦃ y =>
       ∃ mapped, y = .Ok mapped ∧ post value mapped ⦄ := by
   apply WP.spec_bind hf
@@ -58,7 +58,7 @@ and an `Err` is left untouched. -/
 theorem core.result.Result.map.spec {T E U F : Type _}
     (fnOnce : core.ops.function.FnOnce F T U) (x : core.result.Result T E) (f : F)
     {post : T → U → Prop}
-    (hf : ∀ value, x = .Ok value → fnOnce.call_once f value ⦃ post value ⦄) :
+    (hf : ∀ value, x = .Ok value → fnOnce.call_once f value ⦃ r => post value r ⦄) :
     core.result.Result.map fnOnce x f ⦃ (y : core.result.Result U E) =>
       (∀ value, x = .Ok value → ∃ mapped, y = .Ok mapped ∧ post value mapped) ∧
       (∀ error, x = .Err error → y = .Err error) ⦄ := by

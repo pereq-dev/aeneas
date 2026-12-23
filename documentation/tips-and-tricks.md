@@ -406,7 +406,7 @@ When working with Rust constants/globals translated by Aeneas:
 
 - **Monadic constants** (in the `RustM` monad): Treat them like functions and prove a `@[step]` theorem.
   - First prove a raw equation: `theorem MyConst_eq : MyConst = ok value := by native_decide`
-  - Then prove the step form: `@[step] theorem MyConst : MyConst ⦃ fun res => res = value ⦄ := by rw [MyConst_eq]; simp [WP.spec_ok]`
+  - Then prove the step form: `@[step] theorem MyConst : MyConst ⦃ res => res = value ⦄ := by rw [MyConst_eq]; simp [WP.spec_ok]`
   - Now `step` (and `step*`) will handle the constant automatically.
 
 **Key lemma: `WP.spec_ok`** (in `Aeneas.Std.WP`):

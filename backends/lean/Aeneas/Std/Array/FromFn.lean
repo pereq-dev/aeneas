@@ -98,7 +98,7 @@ theorem core.array.from_fn.spec_stateless_getElem! {T F : Type u} [Inhabited T] 
 @[step]
 theorem core.array.from_fn.spec_stateless {T F : Type u} (N : Usize)
     (inst : core.ops.function.FnMut F Usize T) (f : F) {post : Nat → T × F → Prop}
-    (h : ∀ (i : Usize), i.val < N.val → inst.call_mut f i ⦃ post i.val ⦄)
+    (h : ∀ (i : Usize), i.val < N.val → inst.call_mut f i ⦃ r => post i.val r ⦄)
     (hstate : ∀ i r, post i r → r.2 = f) :
     core.array.from_fn N inst f ⦃ (a : Array T N) =>
       ∀ j (hj : j < a.val.length), post j (a.val[j], f) ⦄ :=

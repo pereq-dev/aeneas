@@ -36,7 +36,7 @@ private theorem my_loop.spec_gen
   (hdone : ∀ j, j < iter.start.val → out[j] = f a[j] out0[j])
   -- Invariant: entries at or after start are untouched
   (hrest : ∀ j, iter.start.val ≤ j → j < out.length → out[j] = out0[j]) :
-  my_loop iter out a ⦃ fun res =>
+  my_loop iter out a ⦃ res =>
     res.length = out0.length ∧
     ∀ j, j < res.length → res[j] = f a[j] out0[j] ⦄ := by
   unfold my_loop
@@ -74,7 +74,7 @@ decreasing_by agrind
 ```lean
 @[step]
 theorem my_loop.spec (out a : Slice Std.U16) (hlen : out.length = a.length) :
-  my_loop { start := 0#usize, «end» := out.len } out a ⦃ fun res =>
+  my_loop { start := 0#usize, «end» := out.len } out a ⦃ res =>
     res.length = out.length ∧
     ∀ j, j < res.length →
       res[j] = f (a[j]) (out[j]) ⦄ := by
@@ -87,7 +87,7 @@ theorem my_loop.spec (out a : Slice Std.U16) (hlen : out.length = a.length) :
 ```lean
 @[step]
 theorem my_function.spec (out a : Slice U16) (hlen : out.length = a.length) :
-  my_function out a ⦃ fun res => ... ⦄ := by
+  my_function out a ⦃ res => ... ⦄ := by
   unfold my_function
   step*
   · ... -- proof of precondition 1

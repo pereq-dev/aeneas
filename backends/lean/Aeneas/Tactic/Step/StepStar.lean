@@ -674,7 +674,7 @@ where
           if ← mvarId.isAssigned then
             continue
           -- Check if this precondition contains a spec goal
-          -- (possibly under ∀ binders, e.g., ∀ y, mid y → f y ⦃ post ⦄).
+          -- (possibly under ∀ binders, e.g., ∀ y, mid y → f y ⦃ r => post r ⦄).
           let precTy ← instantiateMVars (← mvarId.getType)
           let rec stripForall (e : Expr) : Expr :=
             match e.consumeMData with

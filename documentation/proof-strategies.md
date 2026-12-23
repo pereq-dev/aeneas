@@ -142,7 +142,7 @@ theorem loop.spec_decr_nat
     | .done y => post y
     | .cont x' => inv x' ∧ measure x' < measure x ⦄)
   (hInv : inv x) :
-  loop body x ⦃ post ⦄
+  loop body x ⦃ r => post r ⦄
 ```
 
 - **`loop.spec`** — general version with an arbitrary well-founded termination measure (use when `Nat` isn't convenient).

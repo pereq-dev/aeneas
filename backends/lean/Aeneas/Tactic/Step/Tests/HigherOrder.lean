@@ -11,8 +11,8 @@ def applyF (f : U32 → RustM U32) (x : U32) : RustM U32 := f x
 @[step]
 theorem applyF_spec (f : U32 → RustM U32) (x : U32)
     (post : U32 → Prop)
-    (hf : f x ⦃ post ⦄) :
-    applyF f x ⦃ post ⦄ := by
+    (hf : f x ⦃ r => post r ⦄) :
+    applyF f x ⦃ r => post r ⦄ := by
   simp [applyF]; exact hf
 
 /--
@@ -20,7 +20,7 @@ info: Try this:
 
   [apply]     let* ⟨ y, y_post ⟩ ← [ +inferPost ] applyF_spec
     case hf =>
-      let* ⟨ _, _ ⟩ ← [ +inferPost ] U32.add_spec.step_spec
+      let* ⟨ r, r_post ⟩ ← [ +inferPost ] U32.add_spec.step_spec
       agrind
     agrind
 ---
@@ -41,8 +41,8 @@ def callPair (f : U32 → RustM U32) (g : U32 → RustM U32) (xy : U32 × U32) :
 @[step]
 theorem callPair_spec (f g : U32 → RustM U32) (xy : U32 × U32)
     (postF : U32 → Prop) (postG : U32 → Prop)
-    (hf : f xy.1 ⦃ postF ⦄) (hg : g xy.2 ⦃ postG ⦄) :
-    callPair f g xy ⦃ fun p => postF p.1 ∧ postG p.2 ⦄ := by
+    (hf : f xy.1 ⦃ r => postF r ⦄) (hg : g xy.2 ⦃ r => postG r ⦄) :
+    callPair f g xy ⦃ p => postF p.1 ∧ postG p.2 ⦄ := by
   unfold callPair
   step*
 
@@ -52,10 +52,10 @@ info: Try this:
 
   [apply]     let* ⟨ ab, ab_post, ab_post1 ⟩ ← [ +inferPost ] callPair_spec
     case hf =>
-      let* ⟨ _, _ ⟩ ← [ +inferPost ] U32.add_spec.step_spec
+      let* ⟨ r, r_post ⟩ ← [ +inferPost ] U32.add_spec.step_spec
       agrind
     case hg =>
-      let* ⟨ _, _ ⟩ ← [ +inferPost ] U32.add_spec.step_spec
+      let* ⟨ r, r_post ⟩ ← [ +inferPost ] U32.add_spec.step_spec
       agrind
     agrind
 ---
@@ -75,9 +75,9 @@ def callFThenG (f g : U32 → RustM U32) (x : U32) : RustM U32 := do
 @[step]
 theorem callFThenG_spec (f g : U32 → RustM U32) (x : U32)
     (mid post : U32 → Prop)
-    (hf : f x ⦃ mid ⦄)
-    (hg : ∀ y, mid y → g y ⦃ post ⦄) :
-    callFThenG f g x ⦃ post ⦄ := by
+    (hf : f x ⦃ r => mid r ⦄)
+    (hg : ∀ y, mid y → g y ⦃ r => post r ⦄) :
+    callFThenG f g x ⦃ r => post r ⦄ := by
   unfold callFThenG
   step*
 
@@ -86,11 +86,11 @@ info: Try this:
 
   [apply]     let* ⟨ y, y_post ⟩ ← [ +inferPost ] callFThenG_spec
     case hf =>
-      let* ⟨ _, _ ⟩ ← [ +inferPost ] U32.add_spec.step_spec
+      let* ⟨ r, r_post ⟩ ← [ +inferPost ] U32.add_spec.step_spec
       agrind
     case hg =>
       intros y _
-      let* ⟨ _, _ ⟩ ← [ +inferPost ] U32.add_spec.step_spec
+      let* ⟨ r, r_post ⟩ ← [ +inferPost ] U32.add_spec.step_spec
       agrind
     agrind
 ---
@@ -112,7 +112,7 @@ info: Try this:
   [apply]     let* ⟨ y, y_post, y_post1 ⟩ ← [ +inferPost ] Slice.mapM_spec
     case hf =>
       intros i hi
-      let* ⟨ _, _ ⟩ ← [ +inferPost ] U32.add_spec.step_spec
+      let* ⟨ r, r_post ⟩ ← [ +inferPost ] U32.add_spec.step_spec
       agrind
     agrind
 ---
@@ -137,7 +137,7 @@ example (s : Slice U32) (h : ∀ i (hi : i < s.len), s[i] < U32.max) :
   let* ⟨ y, y_post1, y_post2 ⟩ ← [ +inferPost ] Slice.mapM_spec
   case hf =>
     intros i hi
-    let* ⟨ _, _ ⟩ ← [ +inferPost ] U32.add_spec.step_spec
+    let* ⟨ r, r_post ⟩ ← [ +inferPost ] U32.add_spec.step_spec
     agrind (instances := 20) (ematch := 1)
   agrind (instances := 40) (ematch := 2)
 
@@ -152,12 +152,12 @@ info: Try this:
   [apply]     let* ⟨ y, y_post, y_post1 ⟩ ← [ +inferPost ] Slice.mapM_spec
     case hf =>
       intros i hi
-      let* ⟨ _, _ ⟩ ← [ +inferPost ] U32.add_spec.step_spec
+      let* ⟨ r, r_post ⟩ ← [ +inferPost ] U32.add_spec.step_spec
       agrind
     let* ⟨ z, z_post, z_post1 ⟩ ← [ +inferPost ] Slice.mapM_spec
     case hf =>
       intros i hi
-      let* ⟨ _, _ ⟩ ← [ +inferPost ] U32.mul_spec.step_spec
+      let* ⟨ r, r_post ⟩ ← [ +inferPost ] U32.mul_spec.step_spec
       agrind
     agrind
 ---
@@ -183,12 +183,12 @@ example (s : Slice U32) (h : ∀ i (hi : i < s.len), (s[i] + 1) * (s[i] + 1) ≤
   let* ⟨ y, y_post1, y_post2 ⟩ ← [ +inferPost ] Slice.mapM_spec
   case hf =>
     intros i hi
-    let* ⟨ _, _ ⟩ ← [ +inferPost ] U32.add_spec.step_spec
+    let* ⟨ r, r_post ⟩ ← [ +inferPost ] U32.add_spec.step_spec
     agrind (instances := 20) (ematch := 1)
   let* ⟨ z, z_post1, z_post2 ⟩ ← [ +inferPost ] Slice.mapM_spec
   case hf =>
     intros i hi
-    let* ⟨ _, _ ⟩ ← [ +inferPost ] U32.mul_spec.step_spec
+    let* ⟨ r, r_post ⟩ ← [ +inferPost ] U32.mul_spec.step_spec
     agrind (instances := 20) (ematch := 1)
   agrind (instances := 100) (ematch := 2)
 

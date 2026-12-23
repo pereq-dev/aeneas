@@ -769,7 +769,7 @@ end Test
     ```
     that is, using syntactic sugar:
     ```lean
-    (lift x) ⦃ fun y₀ ... yₙ => P (y₀, ..., yₙ) ⦄
+    (lift x) ⦃ y₀ ... yₙ => P (y₀, ..., yₙ) ⦄
     ```
 
     Note that the pattern is optional: if the user doesn't provide it, we completely decompose

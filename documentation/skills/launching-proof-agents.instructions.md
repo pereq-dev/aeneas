@@ -153,7 +153,7 @@ modify that file. Instead:
    -- implements the standard algorithm. The postcondition simply states that
    -- the output equals the spec's pure function applied to the same inputs.
    private axiom external_fn_spec (key : KeyType) (input : Array U16 8#usize) :
-     my_module.external_fn key input ⦃ fun out =>
+     my_module.external_fn key input ⦃ out =>
        out = specExternalFn key input ⦄
    ```
 
@@ -703,7 +703,7 @@ the proof needs functional properties of the output), the agent MUST:
    needs it to return the correct output. Suggested fix:
    ```lean
    axiom my_module.external_fn.spec (key : KeyType) (input : Array U16 8#usize) :
-     my_module.external_fn key input ⦃ fun out =>
+     my_module.external_fn key input ⦃ out =>
        out = specExternalFn key input ⦄
    ```
    where `specExternalFn` is a pure specification of the external function."

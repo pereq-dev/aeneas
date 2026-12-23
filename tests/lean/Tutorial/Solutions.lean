@@ -454,9 +454,9 @@ theorem add_with_carry_spec
 
 
 theorem pseudo_random_spec {T} {h : Hash T}
-  (hash_spec : ∀ x, (h.hash x) ⦃fun _ => True⦄div)
+  (hash_spec : ∀ x, (h.hash x) ⦃ _ => True ⦄div)
   :
-  pseudo_random h ⦃fun x => x.val >= 100⦄div := by
+  pseudo_random h ⦃ x => x.val >= 100 ⦄div := by
   unfold pseudo_random
   -- unfold pseudo_random_loop
   -- if we proceed by unfolding `pseudo_random_loop`, then the proof will be non-terminating.

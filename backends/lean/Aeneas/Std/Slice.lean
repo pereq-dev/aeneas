@@ -1046,7 +1046,7 @@ theorem core.slice.Slice.copy_from_slice.step_spec (copyInst : core.marker.Copy 
 
 @[step]
 theorem Slice.mapM_spec {α β} {f : α → RustM β} {s : Slice α} {post : Nat → β → Prop}
-    (hf : ∀ i (hi : i < s.len), f s[i] ⦃ post i ⦄) :
+    (hf : ∀ i (hi : i < s.len), f s[i] ⦃ r => post i r ⦄) :
     s.mapM f ⦃ s' => s'.len = s.len ∧ ∀ i (hi : i < s'.len), post i s'[i] ⦄ := by
   simp only [mapM]
   apply spec_bind (List.mapM_with_length_spec (post := post) (f := f) (l := s.val) (by
@@ -1086,7 +1086,7 @@ private theorem List.mapM_const_ok {T : Type _} (l : List T)
 @[step]
 theorem core.slice.Slice.fill.spec {T : Type _} (cloneInst : core.clone.Clone T)
     (s : Slice T) (v : T)
-    (hclone : cloneInst.clone v ⦃ fun v' => v' = v ⦄) :
+    (hclone : cloneInst.clone v ⦃ v' => v' = v ⦄) :
     core.slice.Slice.fill cloneInst s v
     ⦃ (s' : Slice T) =>
       s'.length = s.length ∧

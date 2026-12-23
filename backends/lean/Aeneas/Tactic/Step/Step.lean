@@ -374,7 +374,7 @@ meta def trySolveTypeclasses (mvarsIds : List MVarId) : TacticM (List MVarId) :=
 
 /-- Attempt to match a given theorem with the monadic call in the target.
 The resulting target should be mono's or bind's premise:
-e.g. `∀ x, P₀ x → P₁ x` or `∀ x, P x → k x ⦃ Q ⦄`
+e.g. `∀ x, P₀ x → P₁ x` or `∀ x, P x → k x ⦃ r => Q r ⦄`
 -/
 meta def tryMatch (info : SpecInfo) (lifting : Option LiftingInfo) (isLet : Bool) (th : Expr) :
   TacticM (Array MVarId) := do
@@ -1281,7 +1281,7 @@ To make a theorem available for `step`, the user can tag it with the
 ```lean
 theorem thm_name (arg1 : ty1) ... (argn : tyn)
     (h_pre1 : precondition_1) ... (h_prem : precondition_m) :
-  f arg1 ... argn = ⦃ res1 ... resk => postcondition_1 ∧ ... ∧ postcondition_k ⦄
+  f arg1 ... argn ⦃ res1 ... resk => postcondition_1 ∧ ... ∧ postcondition_k ⦄
 ```
 where `f` is a monadic function with type `RustM ...`.
 
@@ -2069,11 +2069,11 @@ h1 : ∀ (i : ℕ) (x : i < s.length), s'[i] = 0#u32
 
   -- test lifting an assumption
   example (f : I32 → RustM I32)
-    (h : ∀ x, (f x) ⦃fun y => y.val = 10⦄)
+    (h : ∀ x, (f x) ⦃ y => y.val = 10 ⦄)
     :
     ( do let x ← f 1#i32
          let y ← x + 1#i32
-         ok y) ⦃fun y => y.val = 11⦄div
+         ok y) ⦃ y => y.val = 11 ⦄div
     := by
     step
     step
