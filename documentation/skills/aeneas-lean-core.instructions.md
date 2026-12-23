@@ -213,6 +213,9 @@ anything. Fill it in when the spec for that case is known.
 ### The `⦃ ⦄` notation
 Weakest precondition: `f ⦃ x => P x ⦄` means "f succeeds with value x and P x holds."
 
+The binder is mandatory: write `f x ⦃ r => post r ⦄`, not `f x ⦃ post ⦄`. This
+distinguishes the notation from Lean's `Std.WP` triples `⦃ P ⦄ f x ⦃ Q ⦄`, used by `vcgen`.
+
 When the result is a tuple, **always decompose it in the binder** — do NOT use
 projectors (`.1`, `.2`, `.fst`, `.snd`, etc.):
 ```lean

@@ -21,7 +21,7 @@ noncomputable opaque target : String
 noncomputable def get_target : RustM String := ok target
 
 @[step]
-theorem get_target.spec : get_target ⦃ fun _ => True ⦄ := by simp [get_target]
+theorem get_target.spec : get_target ⦃ _ => True ⦄ := by simp [get_target]
 
 /-- `target_feature_enabled feat` is `true` if the target feature `feat` (for
     instance `"avx2"`) is available on the machine executing the code.

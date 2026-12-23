@@ -44,10 +44,10 @@ structure SpecInfo where
   so that we have the proper number of properly named local variables.
 
   For instance, it should turn a goal of the shape:
-  `forall x, ((a, b) c => P a b c) x → e ⦃ Q ⦄`, where `x` is the output and
+  `forall x, ((a, b) c => P a b c) x → e ⦃ r => Q r ⦄`, where `x` is the output and
   `((a, b) c => P a b c)` the post-condition of a let-binder we just processed,
-  while `e ⦃ Q ⦄` is the goal we have to prove about the remaining continuation,
-  into: `forall a b c, P a b c → e ⦃ Q ⦄`, so that `step` can then introduce the
+  while `e ⦃ r => Q r ⦄` is the goal we have to prove about the remaining continuation,
+  into: `forall a b c, P a b c → e ⦃ r => Q r ⦄`, so that `step` can then introduce the
   `a`, `b` and `c` into the context. -/
   prepare_intro_outputs : Name
 
@@ -67,7 +67,10 @@ structure SpecInfo where
   If the tactic does not solve the goal, `step`/`step*` revert any modification it performed. -/
   discharge_tactic : Option Name := none
 
-  to_mvcgen: Option Name
+  /-- Theorem that turns a specification into a `vcgen` one (optional), used by `@[step]` to
+  generate the `vcgen_spec` lemmas. It takes the specification as its first explicit argument; the
+  parameters after it become parameters of the generated lemma. -/
+  to_vcgen : Option Name
 
   liftings : Array LiftingInfo
   deriving Inhabited

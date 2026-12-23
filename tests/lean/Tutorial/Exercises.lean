@@ -876,11 +876,11 @@ def pseudo_random {T : Type} (HashInst : Hash T) : RustM Std.U32 := do
   pseudo_random_loop HashInst 0#u32
 
 /- Exercise about dspec.
-For the usual spec `r ⦃post⦄`, one needs to prove that `r` terminates and
+For the usual spec `r ⦃ x => post x ⦄`, one needs to prove that `r` terminates and
 produces a value that satisfies `post`
 
 However, sometimes a function may be potentially nonterminating.
-`dspec` (notation `r ⦃post⦄div`) is a weaker statement,
+`dspec` (notation `r ⦃ x => post x ⦄div`) is a weaker statement,
 and only means that if `r` terminates then the result satisfies `post`.
 It works with the `step` tactic and any `@step` theorems for `spec` are automatically
 lifted to `dspec`. You will also need the `dspec_induction` tactic to complete this exercise,
@@ -889,9 +889,9 @@ which is used to prove a fact about a recursive function by induction in its rec
 The hash function is opaque and the `hash_spec` input tells nothing about its value.
 -/
 theorem pseudo_random_spec {T} {h : Hash T}
-  (hash_spec : ∀ x, (h.hash x) ⦃fun _ => True⦄div)
+  (hash_spec : ∀ x, (h.hash x) ⦃ _ => True ⦄div)
   :
-  pseudo_random h ⦃fun x => x.val >= 100⦄div := by
+  pseudo_random h ⦃ x => x.val >= 100 ⦄div := by
   sorry
 
 end Tutorial.Solutions

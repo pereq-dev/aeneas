@@ -899,9 +899,9 @@ theorem core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIter
     (tw : core.iter.adapters.take_while.TakeWhile I P)
     (nextPost : Option Item × I → Prop)
     (predPost : Item → Bool × P → Prop)
-    (hnext : ¬tw.flag → IterInst.next tw.iter ⦃ nextPost ⦄)
+    (hnext : ¬tw.flag → IterInst.next tw.iter ⦃ r => nextPost r ⦄)
     (hpred : ¬tw.flag → ∀ x it, nextPost (some x, it) →
-      PredInst.call_mut tw.predicate x ⦃ predPost x ⦄) :
+      PredInst.call_mut tw.predicate x ⦃ r => predPost x r ⦄) :
     core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator.next
       IterInst PredInst tw
     ⦃ r => if tw.flag then r = (none, tw)

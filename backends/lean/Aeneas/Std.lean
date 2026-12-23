@@ -14,5 +14,6 @@ public import Aeneas.Std.String
 public import Aeneas.Std.StringDef
 public import Aeneas.Std.StringIter
 public import Aeneas.Std.Target
+public import Aeneas.Std.WPMathlib
 public import Aeneas.Data.Tuples
 public import Aeneas.Std.RangeIter

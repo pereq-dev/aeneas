@@ -66,7 +66,7 @@ theorem core.option.Option.map_none
 @[step]
 theorem core.option.Option.map.spec {T U F : Type _}
   (fnOnce : core.ops.function.FnOnce F T U) (x : Option T) (f : F) {post : T → U → Prop}
-  (hf : ∀ value, x = some value → fnOnce.call_once f value ⦃ post value ⦄) :
+  (hf : ∀ value, x = some value → fnOnce.call_once f value ⦃ r => post value r ⦄) :
   core.option.Option.map fnOnce x f ⦃ y =>
     match x with
     | none => y = none
@@ -106,7 +106,7 @@ theorem core.option.Option.is_some_and_none
 theorem core.option.Option.is_some_and.spec {T F : Type _}
   (fnOnce : core.ops.function.FnOnce F T Bool) (x : Option T) (f : F)
   {post : T → Bool → Prop}
-  (hf : ∀ value, x = some value → fnOnce.call_once f value ⦃ post value ⦄) :
+  (hf : ∀ value, x = some value → fnOnce.call_once f value ⦃ r => post value r ⦄) :
   core.option.Option.is_some_and fnOnce x f ⦃ b =>
     match x with
     | none => b = false
@@ -146,7 +146,7 @@ theorem core.bool.Bool.then_false
 @[step]
 theorem core.bool.Bool.then.spec {T F : Type _}
   (fnOnce : core.ops.function.FnOnce F Unit T) (b : Bool) (f : F) {post : T → Prop}
-  (hf : b = true → fnOnce.call_once f () ⦃ post ⦄) :
+  (hf : b = true → fnOnce.call_once f () ⦃ r => post r ⦄) :
   core.bool.Bool.then fnOnce b f ⦃ y =>
     if b then ∃ value, y = some value ∧ post value else y = none ⦄ := by
   cases b with

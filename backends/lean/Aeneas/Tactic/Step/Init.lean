@@ -366,7 +366,7 @@ where
         mvarId.setTag (baseTag.appendIndexAfter (idx + 1))
       return (idx + 1, acc.push mvarId)
 
-/-- Simp lemmas shared by `simplifyStepHypotheses` and `simplifyMvcgenHypotheses` -/
+/-- Simp lemmas shared by `simplifyStepHypotheses` and `simplifyVcgenHypotheses` -/
 private meta def commonSimpLemmas : Array Name :=
   #[``gt_iff_lt, ``ge_iff_le, ``not_or, ``not_lt, ``not_le, ``or_imp, ``imp_true_iff, ``not_true,
     ``true_implies, ``forall_and, ``true_and, ``and_true]
@@ -451,52 +451,53 @@ private meta def saveStepPartialSpecFromThm (ext : Extension) (attrKind : Attrib
     pure (name, thmTy)
   saveStepSpecFromThm ext attrKind newName newTy
 
-/-! ## Convert a `spec` theorem into a spec theorem for `mvcgen`
+/-! ## Convert a `spec` theorem into a spec theorem for `vcgen`
 
-The `mvcgen` tactic cannot process spec theorems that use the `spec` predicate. Instead, `mvcgen`
-expects the `Triple` predicate. We use the `spec_to_mvcgen` lemma to convert a statement about
-`spec` into a statement about `Triple`.
+The `vcgen` tactic cannot process spec theorems that use the `spec` predicate. Instead, `vcgen`
+expects a triple `⦃ P ⦄ x ⦃ Q; E ⦄`. We use the `spec_to_vcgen` lemma to convert a statement about
+`spec` into a triple. Its exception postcondition `E` stays a parameter of the generated theorem.
 -/
 
-private meta def saveMvcgenDecl (attrKind : AttributeKind) (stx : Syntax)
+private meta def saveVcgenDecl (attrKind : AttributeKind) (stx : Syntax)
     (originalThDecl : AsyncConstantInfo) (thmTy proofTerm : Expr) : MetaM Unit := do
-  let mvcgenSpecName := Name.str originalThDecl.name "mvcgen_spec"
+  let vcgenSpecName := Name.str originalThDecl.name "vcgen_spec"
   let auxDecl : TheoremVal := {
-    name        := mvcgenSpecName
+    name        := vcgenSpecName
     levelParams := originalThDecl.sig.get.levelParams
     type        := thmTy
     value       := proofTerm
   }
   addDecl (.thmDecl auxDecl)
-  addDeclarationRangesFromSyntax mvcgenSpecName stx
-  -- Register with @[spec] so mvcgen can find it
-  Lean.Attribute.add mvcgenSpecName `spec .missing attrKind
-  trace[Step] "Registered {mvcgenSpecName} as `@[spec]`."
+  addDeclarationRangesFromSyntax vcgenSpecName stx
+  -- Register with @[spec] so vcgen can find it
+  Lean.Attribute.add vcgenSpecName `spec .missing attrKind
+  trace[Step] "Registered {vcgenSpecName} as `@[spec]`."
 
-/-- Register a theorem using `spec` with `mvcgen`. -/
-private meta def saveMvcgenSpecFromThm (stx : Syntax) (attrKind : AttributeKind)
+/-- Register a theorem using `spec` with `vcgen`. -/
+private meta def saveVcgenSpecFromThm (stx : Syntax) (attrKind : AttributeKind)
     (thDecl : AsyncConstantInfo) (ty : Expr) : MetaM Unit := do
-  trace[Step] "saveMvcgenSpecFromThm: {thDecl.name}"
+  trace[Step] "saveVcgenSpecFromThm: {thDecl.name}"
   let (_, info) ← getStepSpecFunArgsExpr ty
-  let some to_mvcgen := info.to_mvcgen
-    | trace[Step] "No `to_mvcgen` conversion function found: {thDecl.name}"
+  let some to_vcgen := info.to_vcgen
+    | trace[Step] "No `to_vcgen` conversion function found: {thDecl.name}"
       return
   let sig := thDecl.sig.get
   let thName := thDecl.name
   forallTelescope sig.type fun fvars _ => do
     let thConst := Lean.mkConst thName (sig.levelParams.map .param)
     let thApp := mkAppN thConst fvars
-    -- Wrap with spec_to_mvcgen to produce a statement about `Triple`.
-    let proof ← mkAppM to_mvcgen #[thApp]
+    -- Wrap with the conversion theorem to produce a triple. Its trailing parameters (e.g., the
+    -- exception postcondition) stay unapplied.
+    let proof ← mkAppM to_vcgen #[thApp]
     let innerTy ← inferType proof
     let proofTerm ← mkLambdaFVars fvars proof
     let thmTy ← mkForallFVars fvars innerTy
-    saveMvcgenDecl attrKind stx thDecl thmTy proofTerm
+    saveVcgenDecl attrKind stx thDecl thmTy proofTerm
 
-/-! ## Convert a `partialSpec` theorem into a spec theorem for `mvcgen`
+/-! ## Convert a `partialSpec` theorem into a spec theorem for `vcgen`
 
-The `mvcgen` tactic cannot process spec theorems that use the `partialSpec` predicate either.
-We convert a `partialSpec` theorem into a `Triple` theorem for `mvcgen` as follows:
+The `vcgen` tactic cannot process spec theorems that use the `partialSpec` predicate either.
+We convert a `partialSpec` theorem into a triple for `vcgen` as follows:
 
 - A `partialSpec` theorem may use match-syntax of the form
   `fun | .panic => ↑x + ↑y > UScalar.max ty | _ => False`
@@ -504,8 +505,8 @@ We convert a `partialSpec` theorem into a `Triple` theorem for `mvcgen` as follo
   We canoncialize this syntax into an expression like
   `fun e => e = panic ∧ ↑x + ↑y > UScalar.max ty`.
 
-- We apply the lemma `partialSpec_to_mvcgen` to replace the `partialSpec` statement with an
-  corresponding statement using the `Triple` predicate
+- We apply the lemma `partialSpec_to_vcgen` to replace the `partialSpec` statement with a
+  corresponding triple
 
 - We use the simplifier with a restricted simp set to make the preconditions of the `spec` theorem
   look nicer. For instance, we rewrite `¬a ≤ b` into `b < a`.
@@ -513,61 +514,61 @@ We convert a `partialSpec` theorem into a `Triple` theorem for `mvcgen` as follo
 section
 open Aeneas.Std WP RustM
 
-theorem mvcgen_fail_failEq_iff {α : Type u} {Q : Std.Do.PostCond α postShape}
-    {c : Error} {P : Prop} :
-    (∀ e, (e = c ∧ P) → PostCond.fail Q e) ↔ (P → PostCond.fail Q c) :=
+theorem vcgen_fail_failEq_iff {E : RustM.EPosts} {c : Error} {P : Prop} :
+    (∀ e, (e = c ∧ P) → RustM.mayFail e E) ↔ (P → RustM.mayFail c E) :=
   ⟨fun h hP => h c ⟨rfl, hP⟩, fun h _ ⟨he, hP⟩ => he ▸ h hP⟩
 
-theorem mvcgen_fail_False_iff {α : Type u} {Q : Std.Do.PostCond α postShape} :
-    (∀ e, False → PostCond.fail Q e) ↔ True :=
+theorem vcgen_fail_False_iff {E : RustM.EPosts} :
+    (∀ e, False → RustM.mayFail e E) ↔ True :=
   ⟨fun _ => trivial, fun _ _ h => h.elim⟩
 
-theorem mvcgen_uncurry' {α β} {p : α → β → Prop} {q : α × β → Prop} :
+theorem vcgen_uncurry' {α β} {p : α → β → Prop} {q : α × β → Prop} :
     (∀ (r : α × β), uncurry' p r → q r) ↔ (∀ (r₁ : α) (r₂ : β), p r₁ r₂ → q (r₁, r₂)) := by simp
 
 end
 
-/-- Try to simplify the arguments produced by `partialSpec_to_mvcgen`. -/
-private meta def simplifyMvcgenHypotheses (mvarOk mvarFail mvarDiv : Expr) : MetaM Unit := do
+/-- Try to simplify the arguments produced by `partialSpec_to_vcgen`. -/
+private meta def simplifyVcgenHypotheses (mvarOk mvarFail mvarDiv : Expr) : MetaM Unit := do
   let simpCtx ← mkSimpOnlyContext (#[
-      ``mvcgen_fail_failEq_iff, ``mvcgen_fail_False_iff,
-      ``mvcgen_uncurry', ``false_imp_iff, ``and_imp, ``forall_eq] ++ commonSimpLemmas)
+      ``vcgen_fail_failEq_iff, ``vcgen_fail_False_iff,
+      ``vcgen_uncurry', ``false_imp_iff, ``and_imp, ``forall_eq] ++ commonSimpLemmas)
   let simplify (mv : Expr) (name : String) : MetaM Unit := do
-    trace[Step] "simplifyMvcgenHypotheses: {name} type: {← inferType mv}"
+    trace[Step] "simplifyVcgenHypotheses: {name} type: {← inferType mv}"
     try
       let (mvarId?, _) ← simpTarget mv.mvarId! simpCtx (simprocs := {})
       if let some mvarId := mvarId? then
         discard <| splitAndGoals mvarId
-    catch e => trace[Step] "simplifyMvcgenHypotheses: simp on {name} failed: {e.toMessageData}"
+    catch e => trace[Step] "simplifyVcgenHypotheses: simp on {name} failed: {e.toMessageData}"
   simplify mvarOk "hOk"
   simplify mvarFail "hFail"
   simplify mvarDiv "hDiv"
 
-/-- Register a theorem using `partialSpec` with `mvcgen`. -/
-private meta def saveMvcgenPartialSpecFromThm (stx : Syntax) (attrKind : AttributeKind)
+/-- Register a theorem using `partialSpec` with `vcgen`. -/
+private meta def saveVcgenPartialSpecFromThm (stx : Syntax) (attrKind : AttributeKind)
     (thDecl : AsyncConstantInfo) : MetaM Unit := do
-  trace[Step] "saveMvcgenPartialSpecFromThm: {thDecl.name}"
+  trace[Step] "saveVcgenPartialSpecFromThm: {thDecl.name}"
   let sig := thDecl.sig.get
   let thName := thDecl.name
   forallTelescope sig.type fun fvars _ => do
     let thConst := Lean.mkConst thName (sig.levelParams.map .param)
     let thApp ← canonicalizeFailPostcond (mkAppN thConst fvars)
-    let bridge ← mkAppOptM ``Aeneas.Std.WP.partialSpec_to_mvcgen
+    let bridge ← mkAppOptM ``Aeneas.Std.WP.partialSpec_to_vcgen
       #[none, none, none, none, none, some thApp]
     let (extraMVars, _, _) ← forallMetaTelescope (← inferType bridge)
-    unless extraMVars.size = 4 do
-      throwError "partialSpec_to_mvcgen: expected 4 extra arguments, got {extraMVars.size}"
-    simplifyMvcgenHypotheses extraMVars[1]! extraMVars[2]! extraMVars[3]!
+    unless extraMVars.size = 5 do
+      throwError "partialSpec_to_vcgen: expected 5 extra arguments, got {extraMVars.size}"
+    -- The extra arguments are `Q`, `E`, `h_ok`, `h_fail` and `h_div`.
+    simplifyVcgenHypotheses extraMVars[2]! extraMVars[3]! extraMVars[4]!
     let proof := mkAppN bridge extraMVars
     let { expr := proofAbstracted, .. } ← abstractMVars proof
     let proofTerm ← mkLambdaFVars fvars proofAbstracted
     let thmTy ← inferType proofTerm
-    saveMvcgenDecl attrKind stx thDecl thmTy proofTerm
+    saveVcgenDecl attrKind stx thDecl thmTy proofTerm
 
 /-! ## Applying the @[step] attribute
 
 When the `@[step]` attribute is attached to a lemma, we register this lemma both with the `step`
-tactic and with the `mvcgen` tactic. Depending whether the lemma uses the `partialSpec` predicate
+tactic and with the `vcgen` tactic. Depending whether the lemma uses the `partialSpec` predicate
 or one of the `step`-internal predicates `spec` and `dspec`, we need to apply different
 preprocessing before registering the lemmas.
 -/
@@ -579,7 +580,7 @@ meta def isPartialSpec (ty : Expr) : MetaM Bool := do
   let (spec?, args) := ty₂.consumeMData.withApp (fun f args => (f, args))
   pure (spec?.isConstOf ``Std.WP.partialSpec ∧ args.size = 5)
 
-/-- Register a theorem (either `spec` or `partialSpec`) with `step` and `mvcgen`. -/
+/-- Register a theorem (either `spec` or `partialSpec`) with `step` and `vcgen`. -/
 private meta def applyStepAttr (ext : Extension) (attrKind : AttributeKind) (stx : Syntax)
     (thName : Name) : AttrM Unit := do
   -- Ignore some auxiliary definitions (see the comments for attrIgnoreMutRec)
@@ -596,13 +597,13 @@ private meta def applyStepAttr (ext : Extension) (attrKind : AttributeKind) (stx
       if ← isPartialSpec ty then
         try saveStepPartialSpecFromThm ext attrKind stx thDecl ty
         catch e => logWarning m!"Could not generate step spec for {thName}: {e.toMessageData}"
-        try saveMvcgenPartialSpecFromThm stx attrKind thDecl
-        catch e => logWarning m!"Could not generate mvcgen spec for {thName}: {e.toMessageData}"
+        try saveVcgenPartialSpecFromThm stx attrKind thDecl
+        catch e => logWarning m!"Could not generate vcgen spec for {thName}: {e.toMessageData}"
       else
         try saveStepSpecFromThm ext attrKind thName ty
         catch e => logWarning m!"Could not save step spec for {thName}: {e.toMessageData}"
-        try saveMvcgenSpecFromThm stx attrKind thDecl ty
-        catch e => logWarning m!"Could not generate mvcgen spec for {thName}: {e.toMessageData}"
+        try saveVcgenSpecFromThm stx attrKind thDecl ty
+        catch e => logWarning m!"Could not generate vcgen spec for {thName}: {e.toMessageData}"
 
 /-- Initialize the `step` attribute. -/
 meta initialize stepAttr : StepSpecAttr ← do
@@ -769,7 +770,7 @@ end Test
     ```
     that is, using syntactic sugar:
     ```lean
-    (lift x) ⦃ fun y₀ ... yₙ => P (y₀, ..., yₙ) ⦄
+    (lift x) ⦃ y₀ ... yₙ => P (y₀, ..., yₙ) ⦄
     ```
 
     Note that the pattern is optional: if the user doesn't provide it, we completely decompose

@@ -32,7 +32,7 @@ def List.mapM_with_length {m : Type u → Type v} [Monad m] {α : Type w} {β : 
 /- Stated as a `spec`, not as "it returns an `ok`": the recursion then composes
 with `spec_bind`, and no separate returning hypothesis is needed. -/
 theorem List.mapM_with_length_spec {post : Nat → β → Prop} {f : α → RustM β} {l : List α}
-  (h : ∀ i (hi : i < l.length), f l[i] ⦃ post i ⦄) :
+  (h : ∀ i (hi : i < l.length), f l[i] ⦃ r => post i r ⦄) :
   List.mapM_with_length f l ⦃ l' => ∀ i (hi : i < l'.val.length), post i l'.val[i] ⦄ := by
   induction l generalizing post with
   | nil => simp [mapM_with_length, pure]

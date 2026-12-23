@@ -1,7 +1,7 @@
 module
 public import Aeneas.Std.Primitives
 public import Aeneas.Std.Delab
-public import Std.Do
+public import Std.WP
 public import Aeneas.Tactic.Solver.Grind.Init
 public import Aeneas.Tactic.Step.DspecInduction
 public meta import Aeneas.Std.Spec
@@ -184,16 +184,20 @@ open Aeneas.Std WP RustM
 
 /-!
 # Hoare triple notation and elaboration
+
+`x ⦃ r => Q r ⦄` stands for `spec x (fun r => Q r)`, and `x ⦃ r => Q r ⦄div` for `dspec`.
+
+The binders are mandatory: they tell this notation apart from Lean's `Std.WP` triples
+`⦃ P ⦄ x ⦃ Q ⦄`, in which `x ⦃ Q ⦄` would otherwise be parsed as the program. The `atomic` makes the
+parser give the `⦃` back when no `binders =>` follows, so that Lean's notation can take it.
 -/
 
 /- We use a priority of 55 for the inner term, which is exactly the priority for `|||`.
 This way we can expressions like: `x + y ⦃ z => ... ⦄` without having to put parentheses around `x + y`. -/
-scoped syntax:54 term:55 " ⦃ " term+ " => " term " ⦄" : term
-scoped syntax:54 term:55 " ⦃ " term " ⦄" : term
+scoped syntax:54 term:55 atomic(" ⦃ " term+ " => ") term " ⦄" : term
 
 -- for dspec
-scoped syntax:54 term:55 " ⦃ " term+ " => " term " ⦄div" : term
-scoped syntax:54 term:55 " ⦃ " term " ⦄div" : term
+scoped syntax:54 term:55 atomic(" ⦃ " term+ " => ") term " ⦄div" : term
 
 open Lean PrettyPrinter
 
@@ -296,11 +300,6 @@ macro_rules
   | `($e ⦃ $x $xs:term* => $p ⦄div) => do
     let post ← mkPost p (x :: xs.toList)
     `(Aeneas.Std.WP.dspec $e $post)
-
-/-- Macro expansion for predicate with no arrow -/
-macro_rules
-  | `($e ⦃ $p ⦄) => do `(_root_.Aeneas.Std.WP.spec $e $p)
-  | `($e ⦃ $p ⦄div) => do `(_root_.Aeneas.Std.WP.dspec $e $p)
 
 /-!
 # Pretty-printing
@@ -418,27 +417,33 @@ where
     else
       return (#[], ← delab)
 
+/-- Delaborate a postcondition into its binders and body. The notation needs at least one binder, so
+a postcondition without any, such as a variable `post`, is printed as `r => post r`. -/
+private meta def delabPost : DelabM (Array Term × Term) := do
+  let (binders, body) ← delabPostBinders
+  if binders.size > 0 then return (binders, body)
+  let post ← getExpr
+  let .forallE _ dom _ _ ← Meta.whnf (← Meta.inferType post) | failure
+  let name := (← getLCtx).getUnusedName `r
+  let expanded := Expr.lam name dom (.app post (.bvar 0)) .default
+  withTheReader SubExpr (fun s => { s with expr := expanded }) do
+    enterLams #[] fun entries => delabBinders entries.toList delab
+
 /-- Delaborator for `WP.spec e post` → `e ⦃ binders => body ⦄`. -/
 @[scoped delab app.Aeneas.Std.WP.spec]
 meta def delabSpec : Delab := do
   guard $ (← getExpr).isAppOfArity' ``spec 3
   let monadExpr ← withNaryArg 1 delab
-  let (binders, bodyTerm) ← withNaryArg 2 delabPostBinders
-  if binders.size == 0 then
-    `($monadExpr ⦃ $bodyTerm ⦄)
-  else
-    `($monadExpr ⦃ $(binders[0]!) $(binders.drop 1)* => $bodyTerm ⦄)
+  let (binders, bodyTerm) ← withNaryArg 2 delabPost
+  `($monadExpr ⦃ $(binders[0]!) $(binders.drop 1)* => $bodyTerm ⦄)
 
 /-- Delaborator for `WP.dspec e post` → `e ⦃ binders => body ⦄div`. -/
 @[scoped delab app.Aeneas.Std.WP.dspec]
 meta def delabDSpec : Delab := do
   guard $ (← getExpr).isAppOfArity' ``dspec 3
   let monadExpr ← withNaryArg 1 delab
-  let (binders, bodyTerm) ← withNaryArg 2 delabPostBinders
-  if binders.size == 0 then
-    `($monadExpr ⦃ $bodyTerm ⦄div)
-  else
-    `($monadExpr ⦃ $(binders[0]!) $(binders.drop 1)* => $bodyTerm ⦄div)
+  let (binders, bodyTerm) ← withNaryArg 2 delabPost
+  `($monadExpr ⦃ $(binders[0]!) $(binders.drop 1)* => $bodyTerm ⦄div)
 
 /-!
 # Tests
@@ -450,6 +455,15 @@ meta def delabDSpec : Delab := do
 /-- error: unsolved goals
 ⊢ ok 0 ⦃ x✝ => True ⦄ -/
 #guard_msgs in example : spec (ok 0) fun _ => True := by done
+/-- error: unsolved goals
+post : Nat → Prop
+⊢ ok 0 ⦃ r => post r ⦄ -/
+#guard_msgs in example (post : Nat → Prop) : spec (ok 0) post := by done
+/-- error: unsolved goals
+post : Nat → Nat → Prop
+r : Nat
+⊢ ok 0 ⦃ r_1 => post r r_1 ⦄div -/
+#guard_msgs in example (post : Nat → Nat → Prop) (r : Nat) : dspec (ok 0) (post r) := by done
 /-- error: unsolved goals
 ⊢ ok 0 ⦃ x✝ => True ⦄ -/
 #guard_msgs in example : ok 0 ⦃ _ => True ⦄ := by done
@@ -472,8 +486,8 @@ meta def delabDSpec : Delab := do
 #guard_msgs in example : ok (0, 1, true) ⦃ x y z => x = 0 ∧ y = 1 ∧ z ⦄ := by done
 /-- error: unsolved goals
 ⊢ let P := fun x => x = 0;
-  ok 0 ⦃ P ⦄ -/
-#guard_msgs in example : let P (x : Nat) := x = 0; ok 0 ⦃ P ⦄ := by done
+  ok 0 ⦃ r => P r ⦄ -/
+#guard_msgs in example : let P (x : Nat) := x = 0; ok 0 ⦃ r => P r ⦄ := by done
 
 /-! ### Mixed tuple / scalar binders -/
 
@@ -667,79 +681,140 @@ example (zero : List Nat → RustM (List Nat))
   --
   simp only [pure, spec_ok]
 
-
 end Aeneas.Std.WP
+
+namespace Aeneas.Std
+
+/-!
+# `vcgen`: weakest preconditions
+
+The interpretation of `RustM` in Lean's `Std.WP` program logic, which the `vcgen` tactic works on.
+Triples are written with Lean's notation `⦃ P ⦄ x ⦃ Q ⦄` and `⦃ P ⦄ x ⦃ Q; E ⦄`, available after
+`open _root_.Std.WP` (inside `Aeneas`, a bare `Std.WP` may also refer to `Aeneas.Std.WP`).
+
+The exception postcondition `E` has one slot for failure and one for divergence, read by
+`RustM.mayFail` and `RustM.mayDiverge`. Its default `⊥` rules out both (total correctness), `⊤`
+allows both (partial correctness).
+
+This file spells out `Lean.Order.bot` and `Lean.Order.top`: with Mathlib, `⊥` and `⊤` denote
+Mathlib's constants instead. `Aeneas/Std/WPMathlib.lean` relates the two.
+-/
+
+open RustM
+open _root_.Std.WP Lean.Order
+
+/-- The exception postconditions of `RustM`: a predicate on the failures, and one on divergence. -/
+abbrev RustM.EPosts : Type := EStack⟨Error → Prop, Unit → Prop⟩
+
+/-- The exception postcondition `E` allows the program to fail with `e`. -/
+@[expose] def RustM.mayFail (e : Error) (E : RustM.EPosts) : Prop := E.1 e
+
+/-- The exception postcondition `E` allows the program to diverge. -/
+@[expose] def RustM.mayDiverge (E : RustM.EPosts) : Prop := E.2.1 ()
+
+@[simp, grind =, agrind =]
+theorem RustM.mayFail_mk (e : Error) (F : Error → Prop) (D : (Unit → Prop) × EStack⟨⟩) :
+    RustM.mayFail e (F, D) = F e := rfl
+
+@[simp, grind =, agrind =]
+theorem RustM.mayDiverge_mk (F : Error → Prop) (D : Unit → Prop) (u : EStack⟨⟩) :
+    RustM.mayDiverge (F, D, u) = D () := rfl
+
+@[simp, grind =, agrind =]
+theorem RustM.mayFail_bot (e : Error) : RustM.mayFail e Lean.Order.bot = False :=
+  eq_false fun h => (bot_le (α := RustM.EPosts) (fun _ => False, fun _ => False, ())).1 e h
+
+@[simp, grind =, agrind =]
+theorem RustM.mayDiverge_bot : RustM.mayDiverge Lean.Order.bot = False :=
+  eq_false fun h => (bot_le (α := RustM.EPosts) (fun _ => False, fun _ => False, ())).2.1 () h
+
+@[simp, grind =, agrind =]
+theorem RustM.mayFail_top (e : Error) : RustM.mayFail e Lean.Order.top = True :=
+  eq_true ((le_top (α := RustM.EPosts) (fun _ => True, fun _ => True, ())).1 e trivial)
+
+@[simp, grind =, agrind =]
+theorem RustM.mayDiverge_top : RustM.mayDiverge Lean.Order.top = True :=
+  eq_true ((le_top (α := RustM.EPosts) (fun _ => True, fun _ => True, ())).2.1 () trivial)
+
+instance RustM.instWP {α : Type u} : WP (RustM α) α Prop EStack⟨Error → Prop, Unit → Prop⟩ where
+  trans x := ⟨fun Q E => match x.match with
+    | .ok a => Q a
+    | .vis (.fail e) _ => RustM.mayFail e E
+    | .div => RustM.mayDiverge E⟩
+  trans_monotone x Q Q' E E' hE hQ := by
+    cases x with
+    | ret a => simpa using hQ a
+    | vis i k => cases i; simpa [RustM.mayFail] using hE.1 _
+    | div => simpa [RustM.mayDiverge] using hE.2.1 _
+
+@[simp]
+theorem RustM.wp_ok {α : Type u} (a : α) (Q : α → Prop) (E : RustM.EPosts) :
+    wp (RustM.ok a) Q E = Q a := by
+  simp [wp, WP.trans]
+
+@[simp]
+theorem RustM.wp_fail {α : Type u} (e : Error) (Q : α → Prop) (E : RustM.EPosts) :
+    wp (RustM.fail e : RustM α) Q E = RustM.mayFail e E := by
+  simp [wp, WP.trans]
+
+@[simp]
+theorem RustM.wp_div {α : Type u} (Q : α → Prop) (E : RustM.EPosts) :
+    wp (RustM.div : RustM α) Q E = RustM.mayDiverge E := by
+  simp [wp, WP.trans]
+
+/-- `cases` for `RustM`, on the forms that the simp lemmas about `RustM` are stated on. -/
+theorem RustM.wp_cases {α : Type u} {motive : RustM α → Prop} (x : RustM α)
+    (ok : ∀ a, motive (.ok a)) (fail : ∀ e, motive (.fail e)) (div : motive .div) : motive x := by
+  cases x with
+  | ret a => exact ok a
+  | vis i k =>
+    cases i with
+    | fail e =>
+      have hk : k = PEmpty.elim := funext fun x => x.elim
+      exact hk ▸ fail e
+  | div => exact div
+
+instance RustM.instWPMonad : WPMonad RustM.{u} Prop EStack⟨Error → Prop, Unit → Prop⟩ where
+  toWP _ := RustM.instWP
+  pure_le_wp_pure a Q E := (RustM.wp_ok a Q E).symm ▸ PartialOrder.rel_refl
+  bind_le_wp_bind x f Q E := by
+    cases x using RustM.wp_cases <;> simp
+
+/-- A triple with precondition `True` states the weakest precondition. -/
+theorem RustM.triple_iff_wp {α : Type u} {x : RustM α} {Q : α → Prop} {E : RustM.EPosts} :
+    ⦃ True ⦄ x ⦃ Q; E ⦄ ↔ wp x Q E :=
+  ⟨fun h => h.le_wp trivial, fun h => ⟨fun _ => h⟩⟩
+
+end Aeneas.Std
 
 namespace Aeneas.Std.WP
 
-/-!
-# mvcgen
--/
-
 open Aeneas.Std RustM
-open Std.Do
+open _root_.Std.WP Lean.Order
 
--- mvcgen does not support all types of effects, and currently this implementation only works with fail and div.
--- This option is set here so that this same code works for any extension to RustEffect.Input
-set_option match.ignoreUnusedAlts true
--- There are three types of exceptions in the type: the Error from RustM.fail,
--- a dummy exception thrown when any other effect is used, and RustM.div.
-instance RustM.instWP : WP RustM.{u} (.except (ULift Error) (.except PUnit (.except PUnit .pure))) where
-  wp x := {
-    trans Q := match x.match with
-      | .ok a => Q.1 a
-      | .vis eff _ =>
-        match eff with
-        | .fail e => Q.2.1 (ULift.up e)
-        | _ => Q.2.2.1 PUnit.unit
-      | .div => Q.2.2.2.1 .unit
-    conjunctiveRaw Q₁ Q₂ := by
-      apply SPred.bientails.of_eq
-      cases x <;> simp
-  }
-set_option match.ignoreUnusedAlts false
+theorem RustM.of_wp {α : Type u} {x : RustM α} (P : RustM α → Prop)
+    (h : True ⊑ wp x (fun a => P (.ok a)) estack⟨fun e => P (.fail e), fun _ => P .div⟩) :
+    P x := by
+  have h := h trivial
+  cases x using RustM.wp_cases <;> simpa using h
 
-instance RustM.instWPMonad : WPMonad RustM (.except (ULift Error) (.except PUnit (.except PUnit .pure))) where
-  wp_pure a := by apply PredTrans.ext; intro Q; simp [PredTrans.apply, wp, WP.wp]; rfl
-  wp_bind x f := by
-    apply PredTrans.ext
-    intro Q
-    simp [PredTrans.apply, wp, WP.wp]
-    cases x
-    · cbv
-    · simp
-      rename_i i k
-      cases i; cbv
-    · cbv
+/-! ## Bridges from the `step` predicates
 
+`@[step]` applies these to generate the `vcgen_spec` lemmas. The exception postcondition `E` is a
+trailing parameter that `@[step]` leaves unapplied: `vcgen` then instantiates it with the one of
+the goal and generates no verification condition for it. -/
 
-theorem RustM.of_wp {α : Type u} {x : RustM α} (P : RustM α → Prop) :
-    (⊢ₛ wp⟦x⟧ (fun a => ⌜P (.ok a)⌝,
-                  fun e => ⌜P (.fail e.down)⌝,
-                  fun _ => ⌜False⌝, -- unreachable: `RustEffect` currently only has the `fail` effect.
-                  fun .unit => ⌜P .div⌝, .unit)) → P x := by
-    intro hspec
-    simp only [WP.wp, PredTrans.apply] at hspec
-    split at hspec <;> simp_all
-    rename_i x eff heq a
-    cases eff
-    have : heq = PEmpty.elim := by funext; contradiction
-    simp [*] at *
-    trivial
+/-- Lift a total-correctness `step` spec to a `vcgen` spec. -/
+theorem spec_to_vcgen {α : Type u} {x : RustM α} {Q : α → Prop} (h : spec x Q)
+    (E : RustM.EPosts) : ⦃ True ⦄ x ⦃ Q; E ⦄ := by
+  rw [RustM.triple_iff_wp]
+  cases x using RustM.wp_cases <;> simp_all
 
-
-/-- Lift an Aeneas step spec to an mvcgen-compatible `Triple`. -/
-theorem spec_to_mvcgen {α : Type u} {x : RustM α} {Q : α → Prop}
-    (h : spec x Q) :
-    ⦃ ⌜ True ⌝ ⦄ x ⦃ ⇓ r => ⌜ Q r ⌝ ⦄ := by
-  cases x <;> simp_all [Triple, WP.wp, PredTrans.apply]
-
-theorem dspec_to_mvcgen {α : Type u} {x : RustM α} {Q : α → Prop}
-    (h : dspec x Q) :
-    ⦃ ⌜ ¬ x = .div ⌝ ⦄ x ⦃ ⇓ r => ⌜ Q r ⌝ ⦄ := by
-  simp [Triple, WP.wp, PredTrans.apply, SPred.pure]
-  cases x <;> simp [*] at *
-  trivial
+/-- Lift a `step` spec that allows divergence to a `vcgen` spec. -/
+theorem dspec_to_vcgen {α : Type u} {x : RustM α} {Q : α → Prop} (h : dspec x Q)
+    (E : RustM.EPosts) (h_div : RustM.mayDiverge E) : ⦃ True ⦄ x ⦃ Q; E ⦄ := by
+  rw [RustM.triple_iff_wp]
+  cases x using RustM.wp_cases <;> simp_all
 
 end Aeneas.Std.WP
 
@@ -766,12 +841,12 @@ theorem loop.spec {α : Type u} {β : Type v} {γ : Type w}
       | .done y => post y
       | .cont x' => inv x' ∧ wf.rel (measure x') (measure x) ⦄)
   (hInv : inv x) :
-  loop body x ⦃ post ⦄ := by
-  suffices ∀ x' x, measure x = x' → inv x → loop body x ⦃ post ⦄
+  loop body x ⦃ r => post r ⦄ := by
+  suffices ∀ x' x, measure x = x' → inv x → loop body x ⦃ r => post r ⦄
     by apply this <;> first | rfl | assumption
   apply @wf.wf.fix γ (fun x' =>
     ∀ x, measure x = x' →
-    inv x → loop body x ⦃ post ⦄)
+    inv x → loop body x ⦃ r => post r ⦄)
   intro y ih x eq ix
   subst eq
   unfold loop
@@ -792,7 +867,7 @@ theorem loop.spec_decr_nat {α : Type u} {β : Type v}
       | .done y => post y
       | .cont x' => inv x' ∧ measure x' < measure x ⦄)
   (hInv : inv x) :
-  loop body x ⦃ post ⦄ := by
+  loop body x ⦃ r => post r ⦄ := by
   have := loop.spec measure inv post body x hBody hInv
   apply this
 
@@ -807,101 +882,79 @@ theorem forall_unit {p : Prop} : (Unit → p) ↔ p := by simp
 end Aeneas.Std.WP
 
 /-!
-# `mvcgen` specs
+# `vcgen` specs
 
-Accessors for the postconditions of `RustM` programs, `@[spec]` lemmas for `mvcgen`, and lemmas
-relating triples to `RustM.ok`.
+`@[spec]` lemmas for `vcgen`, and lemmas relating triples to `RustM.ok`.
 -/
 
 namespace Aeneas.Std
 
-open Std.Do WP RustM
+open WP RustM
+open _root_.Std.WP Lean.Order
 open Aeneas.Data.Coinductive
 
-/-- The post-shape of `RustM` in `mvcgen`: a failure (`Error`), any other effect, divergence. -/
-abbrev RustM.postShape : PostShape :=
-  .except (ULift Error) (.except PUnit (.except PUnit .pure))
-
-abbrev PostCond.okAssertion {α : Type u} (Q : PostCond α RustM.postShape) (r : α) :
-    Assertion RustM.postShape :=
-  Q.1 r
-
-abbrev PostCond.ok {α : Type u} (Q : PostCond α RustM.postShape) (r : α) : Prop :=
-  (Q.1 r).down
-
-abbrev PostCond.failAssertion {α : Type u} (Q : PostCond α RustM.postShape) (e : ULift Error) :
-    Assertion RustM.postShape :=
-  Q.2.1 e
-
-abbrev PostCond.fail {α : Type u} (Q : PostCond α RustM.postShape) (e : Error) : Prop :=
-  (Q.2.1 (.up e)).down
-
-/-- The postcondition for effects other than failure (`RustM` has none at the moment). -/
-abbrev PostCond.otherAssertion {α : Type u} (Q : PostCond α RustM.postShape) :
-    PUnit → Assertion RustM.postShape :=
-  Q.2.2.1
-
-abbrev PostCond.divAssertion {α : Type u} (Q : PostCond α RustM.postShape) :
-    PUnit → Assertion RustM.postShape :=
-  Q.2.2.2.1
-
-abbrev PostCond.div {α : Type u} (Q : PostCond α RustM.postShape) : Prop :=
-  (Q.2.2.2.1 .unit).down
+@[spec]
+theorem RustM.ok_spec {α : Type u} {a : α} {Q : α → Prop} {E : RustM.EPosts} (h : Q a) :
+    ⦃ True ⦄ RustM.ok a ⦃ Q; E ⦄ := by
+  simpa [RustM.triple_iff_wp] using h
 
 @[spec]
-theorem RustM.ok_spec {α : Type u} {a : α} {Q : PostCond α RustM.postShape}
-    (hQ : PostCond.ok Q a) :
-    ⦃ ⌜ True ⌝ ⦄ RustM.ok a ⦃ Q ⦄ := by
-  simpa [Triple, WP.wp, PredTrans.apply]
+theorem RustM.fail_spec {α : Type u} {e : Error} {Q : α → Prop} {E : RustM.EPosts}
+    (h : RustM.mayFail e E) : ⦃ True ⦄ (RustM.fail e : RustM α) ⦃ Q; E ⦄ := by
+  simpa [RustM.triple_iff_wp] using h
 
 @[spec]
-theorem RustM.fail_spec {α : Type u} {e : Error} {Q : PostCond α RustM.postShape}
-    (hQ : PostCond.fail Q e) :
-    ⦃ ⌜ True ⌝ ⦄ (RustM.fail e : RustM α) ⦃ Q ⦄ := by
-  simpa [Triple, WP.wp, PredTrans.apply]
+theorem RustM.div_spec {α : Type u} {Q : α → Prop} {E : RustM.EPosts}
+    (h : RustM.mayDiverge E) : ⦃ True ⦄ (RustM.div : RustM α) ⦃ Q; E ⦄ := by
+  simpa [RustM.triple_iff_wp] using h
 
-attribute [spec] uncurry
+/-- Lets `vcgen` step through `Std.bind`, which translated `do` blocks bind with. Lean's own bind
+specification is about `>>=`. -/
+@[spec]
+theorem bind_vcgen_spec {α : Type u} {β : Type v} {x : RustM α} {f : α → RustM β}
+    {Q : β → Prop} {E : RustM.EPosts} :
+    ⦃ wp x (fun a => wp (f a) Q E) E ⦄ bind x f ⦃ Q; E ⦄ := by
+  refine .intro ?_
+  cases x using RustM.wp_cases <;> simp
+
+/-- Lets `vcgen` see through tuple patterns: `let (a, b) ← e` is a bind whose continuation is
+`uncurry f`, applied to a variable, so that the equation `uncurry f (a, b) = f a b` does not
+apply. -/
+@[spec]
+theorem uncurry_vcgen_spec {α : Type u} {β : Type v} {γ : Type w} {f : α → β → RustM γ}
+    {x : α × β} {Q : γ → Prop} {E : RustM.EPosts} :
+    ⦃ wp (f x.1 x.2) Q E ⦄ uncurry f x ⦃ Q; E ⦄ :=
+  .intro PartialOrder.rel_refl
 
 /-- A triple with postcondition `r = v` is equivalent to the program being `.ok v`. -/
 theorem triple_post_eq_iff_eq {α : Type u} {x : RustM α} {v : α} :
-    ⦃ ⌜ True ⌝ ⦄ x ⦃ ⇓ r => ⌜ r = v ⌝ ⦄ ↔ x = .ok v := by
-  cases x with
-  | ret a => simp [Triple, WP.wp, PredTrans.apply]
-  | vis i k => cases i; simp [Triple, WP.wp, PredTrans.apply]
-  | div => simp [Triple, WP.wp, PredTrans.apply]
+    ⦃ True ⦄ x ⦃ fun r => r = v ⦄ ↔ x = .ok v := by
+  cases x using RustM.wp_cases <;> simp [RustM.triple_iff_wp]
 
 /-- If the program equals `.ok v`, then a triple is equivalent to its postcondition on `.ok v`. -/
 theorem triple_iff_post_of_eq_ok {α : Type u} {x : RustM α} {v : α} {P : α → Prop}
-    (hx : x = .ok v) : ⦃ ⌜ True ⌝ ⦄ x ⦃ ⇓ r => ⌜ P r ⌝ ⦄ ↔ P v := by
-  subst hx
-  simp [Triple, WP.wp, PredTrans.apply]
+    (hx : x = .ok v) : ⦃ True ⦄ x ⦃ fun r => P r ⦄ ↔ P v := by
+  simp [hx, RustM.triple_iff_wp]
 
 /-- A triple is equivalent to the existence of a value `a` such that the program is `.ok a`
 and the postcondition holds on `a`. -/
 theorem triple_iff_exists_ok {α : Type u} {x : RustM α} {P : α → Prop} :
-    ⦃ ⌜ True ⌝ ⦄ x ⦃ ⇓ r => ⌜ P r ⌝ ⦄ ↔ ∃ a, x = .ok a ∧ P a := by
-  cases x with
-  | ret a => simp [Triple, WP.wp, PredTrans.apply]
-  | vis i k => cases i; simp [Triple, WP.wp, PredTrans.apply]
-  | div => simp [Triple, WP.wp, PredTrans.apply]
+    ⦃ True ⦄ x ⦃ fun r => P r ⦄ ↔ ∃ a, x = .ok a ∧ P a := by
+  cases x using RustM.wp_cases <;> simp [RustM.triple_iff_wp]
 
 /-- Enrich triple's postcondition to contain a triple stating which program produced the value. -/
 theorem triple_with_self {α : Type u} {x : RustM α} {P : α → Prop}
-    (h : ⦃ ⌜ True ⌝ ⦄ x ⦃ ⇓ r => ⌜ P r ⌝ ⦄) :
-    ⦃ ⌜ True ⌝ ⦄ x ⦃ ⇓ r => ⌜ P r ∧ ⦃ ⌜ True ⌝ ⦄ x ⦃ ⇓ r' => ⌜ r' = r ⌝ ⦄ ⌝ ⦄ := by
+    (h : ⦃ True ⦄ x ⦃ fun r => P r ⦄) :
+    ⦃ True ⦄ x ⦃ fun r => P r ∧ ⦃ True ⦄ x ⦃ fun r' => r' = r ⦄ ⦄ := by
   obtain ⟨a, hx, hPa⟩ := triple_iff_exists_ok.1 h
   exact (triple_iff_post_of_eq_ok hx).2 ⟨hPa, triple_post_eq_iff_eq.2 hx⟩
 
-/- Modus-ponens-like reasoning on a `noThrow` and a `mayThrow` triple -/
-theorem triple_in_hypothesis {α : Type u} {f : RustM α} {Q : α → Assertion RustM.postShape}
-    (p : Prop)
-    (h : ⦃ ⌜ True ⌝ ⦄ f ⦃ ⇓ r => Q r ⦄)
-    (hp : ⦃ ⌜ True ⌝ ⦄ f ⦃ ⇓? r => Q r → ⌜ p ⌝ ⦄) :
+/-- Modus-ponens-like reasoning on a total and a partial triple. -/
+theorem triple_in_hypothesis {α : Type u} {f : RustM α} {Q : α → Prop} (p : Prop)
+    (h : ⦃ True ⦄ f ⦃ fun r => Q r ⦄)
+    (hp : ⦃ True ⦄ f ⦃ fun r => Q r → p; Lean.Order.top ⦄) :
     p := by
-  cases f with
-  | ret a => simp_all [Triple, WP.wp, PredTrans.apply]
-  | vis i k => cases i; simp_all [Triple, WP.wp, PredTrans.apply]
-  | div => simp_all [Triple, WP.wp, PredTrans.apply]
+  cases f using RustM.wp_cases <;> simp_all [RustM.triple_iff_wp]
 
 /-!
 ## Loops
@@ -910,83 +963,78 @@ theorem triple_in_hypothesis {α : Type u} {f : RustM α} {Q : α → Assertion 
 section
 unseal RustM
 
-/-- When divergence is allowed, `mvcgen`'s WP of a `RustM` program is admissible: the head of
-a chain's supremum (a result or a failure) already occurs in the chain. -/
-theorem wp_admissible_of_div {β : Type u} (P : PostCond β RustM.postShape)
-    (hdiv : PostCond.div P) :
-    Lean.Order.admissible (fun r : RustM β => (wp⟦r⟧ P).down) := by
+/-- When divergence is allowed, the weakest precondition of a `RustM` program is admissible: the
+head of a chain's supremum (a result or a failure) already occurs in the chain. -/
+theorem wp_admissible_of_div {β : Type u} (Q : β → Prop) (E : RustM.EPosts)
+    (hdiv : RustM.mayDiverge E) :
+    Lean.Order.admissible (fun r : RustM β => wp r Q E) := by
   intro c hc hAll
   generalize hEq : Lean.Order.CCPO.csup hc = t
   cases t with
   | ret v =>
     have h := hAll _ (ITree.csup_ret_mem hc hEq)
-    rw [show (ITree.ret v : RustM β) = RustM.ok v from rfl] at h
-    simpa [WP.wp, PredTrans.apply] using h
+    rwa [show (ITree.ret v : RustM β) = RustM.ok v from rfl] at h
   | vis i k =>
     obtain ⟨k₀, hMem⟩ := ITree.csup_vis_mem hc hEq
     have h := hAll _ hMem
     rw [show (ITree.vis i k₀ : RustM β) = RustM.vis i k₀ from rfl] at h
     cases i
     exact h
-  | div => simpa [WP.wp, PredTrans.apply] using hdiv
+  | div => simpa using hdiv
 
-/-- `mvcgen` spec for the `loop` combinator.
+/-- `vcgen` spec for the `loop` combinator.
 
 Given a loop invariant `inv`, a well-founded relation `rel` and a termination measure, discharges
 `loop body init` provided each iteration of `body` either finishes (`.done`) satisfying the
 postcondition or continues (`.cont`) preserving the invariant while decreasing the measure. The
-measure does not need to decrease if the postcondition allows divergence. -/
+measure does not need to decrease if the exception postcondition allows divergence.
+
+The state and result types share one universe: `vcgen` cannot apply the specification if the type of
+`body` lives in `Type (max u v)`. -/
 @[spec]
 theorem loop_spec
   {α β : Type u} {γ : Sort w}
-  {P : PostCond β RustM.postShape}
+  {Q : β → Prop} {E : RustM.EPosts}
   {body : α → RustM (ControlFlow α β)} {init : α}
   (inv : α → Prop)
   (rel : γ → γ → Prop)
   (termination : α → γ)
   (hwf : WellFounded rel)
   (h_inv_init : inv init)
-  (h_body : ∀ x, inv x → ⦃ ⌜ True ⌝ ⦄ body x ⦃ post⟨
-    fun cf => match cf with
-      | .cont r => ⌜ inv r ∧ (rel (termination r) (termination x) ∨ PostCond.div P) ⌝
-      | .done r => PostCond.okAssertion P r,
-    PostCond.failAssertion P, PostCond.otherAssertion P, PostCond.divAssertion P⟩ ⦄) :
-  ⦃ ⌜ True ⌝ ⦄ loop body init ⦃ P ⦄ := by
-  suffices h : ∀ x, inv x → (wp⟦loop body x⟧ P).down by
-    unfold Triple
-    intro _
-    exact h init h_inv_init
+  (h_body : ∀ x, inv x → ⦃ True ⦄ body x ⦃ fun cf => match cf with
+      | .cont r => inv r ∧ (rel (termination r) (termination x) ∨ RustM.mayDiverge E)
+      | .done r => Q r; E ⦄) :
+  ⦃ True ⦄ loop body init ⦃ Q; E ⦄ := by
+  suffices h : ∀ x, inv x → wp (loop body x) Q E from
+    RustM.triple_iff_wp.2 (h init h_inv_init)
   -- One iteration: the property holds for the unfolding of the loop if it holds for the
   -- continuations allowed by `h_body`.
   have step : ∀ (g : α → RustM β) x, inv x →
-      (∀ r, inv r → (rel (termination r) (termination x) ∨ PostCond.div P) →
-        (wp⟦g r⟧ P).down) →
-      (wp⟦Std.bind (body x) (fun r => match r with
+      (∀ r, inv r → (rel (termination r) (termination x) ∨ RustM.mayDiverge E) →
+        wp (g r) Q E) →
+      wp (Std.bind (body x) (fun r => match r with
         | ControlFlow.cont x => g x
-        | ControlFlow.done x => RustM.ok x)⟧ P).down := by
+        | ControlFlow.done x => RustM.ok x)) Q E := by
     intro g x hinv hg
-    have hb := h_body x hinv trivial
+    have hb := RustM.triple_iff_wp.1 (h_body x hinv)
     revert hb
-    generalize body x = b
-    cases b with
-    | ret cf =>
+    cases body x using RustM.wp_cases with
+    | ok cf =>
       cases cf with
-      | cont r =>
-        simp only [WP.wp, PredTrans.apply, RustM.match.ok, bind_ok]
-        exact fun ⟨hi, hr⟩ => hg r hi hr
-      | done r => simp [WP.wp, PredTrans.apply]
-    | vis i k => cases i; simp [WP.wp, PredTrans.apply]
-    | div => simp [WP.wp, PredTrans.apply]
-  by_cases hdiv : PostCond.div P
+      | cont r => simpa using fun hi hr => hg r hi hr
+      | done r => simp
+    | fail e => simp
+    | div => simp
+  by_cases hdiv : RustM.mayDiverge E
   case pos => -- Divergence permitted: fixpoint induction.
     have hadm : Lean.Order.admissible
-        (fun g : α → RustM β => ∀ x, inv x → (wp⟦g x⟧ P).down) := by
+        (fun g : α → RustM β => ∀ x, inv x → wp (g x) Q E) := by
       apply Lean.Order.admissible_pi
       intro x
       apply Lean.Order.admissible_pi
       intro _
       exact Lean.Order.admissible_apply (β := fun _ => RustM β)
-        (fun _ (r : RustM β) => (wp⟦r⟧ P).down) x (wp_admissible_of_div P hdiv)
+        (fun _ (r : RustM β) => wp r Q E) x (wp_admissible_of_div Q E hdiv)
     exact loop.fixpoint_induct body _ hadm
       (fun g ih x hinv => step g x hinv (fun r hr _ => ih r hr))
   case neg => -- Divergence forbidden: well-founded induction on the termination measure.
@@ -1011,7 +1059,7 @@ end Aeneas.Std
 namespace Aeneas.Std.WP
 
 open Aeneas.Std RustM
-open Std.Do
+open _root_.Std.WP Lean.Order
 
 /-- Partial-correctness variant of `spec`.
 
@@ -1053,18 +1101,17 @@ theorem spec_of_partialSpec
   | vis i k => cases i; simp [partialSpec] at h; exact absurd h (h_fail _)
   | div => simp [partialSpec] at h; exact absurd h h_div
 
-/-- Lift an Aeneas partial-correctness spec to an mvcgen-compatible `Triple`. -/
-theorem partialSpec_to_mvcgen {α : Type u} {x : RustM α}
+/-- Lift an Aeneas partial-correctness spec to a `vcgen` spec. The premises about failure and
+divergence are stated on the exception postcondition `E`. -/
+theorem partialSpec_to_vcgen {α : Type u} {x : RustM α}
     {p_ok : α → Prop} {p_fail : Error → Prop} {p_div : Prop}
     (h : partialSpec x p_ok p_fail p_div)
-    {Q : PostCond α RustM.postShape}
-    (h_ok   : ∀ r, p_ok r → PostCond.ok Q r)
-    (h_fail : ∀ e, p_fail e → PostCond.fail Q e)
-    (h_div  : p_div → PostCond.div Q) :
-    ⦃ ⌜ True ⌝ ⦄ x ⦃ Q ⦄ := by
-  cases x with
-  | ret a => simp_all [partialSpec, Triple, WP.wp, PredTrans.apply]
-  | vis i k => cases i; simp_all [partialSpec, Triple, WP.wp, PredTrans.apply]
-  | div => simp_all [partialSpec, Triple, WP.wp, PredTrans.apply]
+    {Q : α → Prop} {E : RustM.EPosts}
+    (h_ok   : ∀ r, p_ok r → Q r)
+    (h_fail : ∀ e, p_fail e → RustM.mayFail e E)
+    (h_div  : p_div → RustM.mayDiverge E) :
+    ⦃ True ⦄ x ⦃ Q; E ⦄ := by
+  rw [RustM.triple_iff_wp]
+  cases x using RustM.wp_cases <;> simp_all
 
 end Aeneas.Std.WP

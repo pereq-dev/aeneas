@@ -1435,9 +1435,11 @@ let extract_file (config : gen_config) (ctx : gen_ctx) (fi : extract_file_info)
         Printf.fprintf out "open RustM ControlFlow Error\n"
       end
       else Printf.fprintf out "open Aeneas Aeneas.Std RustM ControlFlow Error\n";
-      (* In Mvcgen mode, we need to open Std.Do *)
+      (* In Vcgen mode, we need to open Lean's [Std.WP]. The [_root_] prefix is
+         needed because [Aeneas.Std] is open: [Std.WP] would also refer to
+         [Aeneas.Std.WP]. *)
       (match Config.spec_backend () with
-      | Some Config.Mvcgen -> Printf.fprintf out "open Std.Do\n"
+      | Some Config.Vcgen -> Printf.fprintf out "open _root_.Std.WP\n"
       | Some Config.Step | None -> ());
       (* Silence the linters which would fire on generated code. *)
       List.iter
