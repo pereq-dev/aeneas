@@ -68,6 +68,8 @@ When writing hand-written models of Rust functions (e.g., in `FunsExternal.lean`
 
 ### Template
 ```lean
+open Aeneas.WP.Notations  -- activates the `⦃ ⦄` notation
+
 /-- **Spec theorem for `crate_name::module::function_name`**
 Concise natural-language description of the spec. -/
 @[step]
@@ -212,6 +214,10 @@ anything. Fill it in when the spec for that case is known.
 
 ### The `⦃ ⦄` notation
 Weakest precondition: `f ⦃ x => P x ⦄` means "f succeeds with value x and P x holds."
+
+It is only active after `open Aeneas.WP.Notations` (`open Aeneas` is not enough). Do not
+open that namespace where you write `Std.WP` triples `⦃ P ⦄ f ⦃ Q ⦄` for `vcgen`: the two
+notations clash, and the triples fail to parse.
 
 When the result is a tuple, **always decompose it in the binder** — do NOT use
 projectors (`.1`, `.2`, `.fst`, `.snd`, etc.):

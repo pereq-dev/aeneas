@@ -3,6 +3,8 @@ public import Aeneas.Std.Core.Core
 public import Aeneas.Tactic.Step.Init
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
 open RustM

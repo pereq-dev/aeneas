@@ -20,6 +20,7 @@ import MyProject.Spec
 import MyProject.Properties.Basic
 
 open Aeneas Std RustM
+open Aeneas.WP.Notations
 
 #setup_aeneas_simps
 

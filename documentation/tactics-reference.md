@@ -36,6 +36,8 @@ many names, Lean warns `"Too many ids provided"` — remove the excess.
 
 **The `@[step]` attribute:** Tag your specification theorems with `@[step]` so they are automatically found:
 ```lean
+open Aeneas.WP.Notations  -- activates the `⦃ ... ⦄` notation
+
 @[step]
 theorem my_func_spec (x : U32) (h : x.val < 100) :
   my_func x ⦃ r => r.val = x.val + 1 ⦄ := by ...

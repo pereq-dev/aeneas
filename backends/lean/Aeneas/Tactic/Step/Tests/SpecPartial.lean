@@ -11,7 +11,7 @@ for `mvcgen`.
 
 namespace Aeneas.Step.SpecPartialTests
 
-open Aeneas Aeneas.Std RustM Std.Do WP
+open Aeneas Aeneas.Std RustM Std.Do Aeneas.Std.WP
 
 set_option linter.deprecated.syntax false
 
@@ -41,6 +41,7 @@ example (x y : U32) :
     ⦃ ⌜ True ⌝ ⦄ (myDiv x y) ⦃ ⇓? z => ⌜ z.val = x.val / y.val ⌝ ⦄ := by
   mvcgen
 
+open Aeneas.WP.Notations in
 /--
 info: Aeneas.Step.SpecPartialTests.myDiv_partialSpec.step_spec (x y : U32) (h_fail : ¬↑y = 0) :
   myDiv x y ⦃ z => ↑z = ↑x / ↑y ⦄
@@ -68,6 +69,7 @@ axiom myAdd_partialSpec (x y : U32) :
     False
 
 -- Pushing `¬` through `>` should produce `≤`.
+open Aeneas.WP.Notations in
 /--
 info: Aeneas.Step.SpecPartialTests.myAdd_partialSpec.step_spec (x y : U32) (h_fail : ↑x + ↑y ≤ U32.max) :
   myAdd x y ⦃ z => ↑z = ↑x + ↑y ⦄
@@ -95,6 +97,7 @@ axiom myAddSigned_partialSpec (x y : I32) :
     (fun | .panic => (x.val + y.val > I32.max ∨ x.val + y.val < I32.min) | _ => False)
     False
 
+open Aeneas.WP.Notations in
 /--
 info: Aeneas.Step.SpecPartialTests.myAddSigned_partialSpec.step_spec (x y : I32) (h_fail_1 : ↑x + ↑y ≤ I32.max)
   (h_fail_2 : I32.min ≤ ↑x + ↑y) : myAddSigned x y ⦃ z => ↑z = ↑x + ↑y ⦄
@@ -122,6 +125,7 @@ axiom infiniteLoop_partialSpec :
     (fun _ => False)
     True
 
+open Aeneas.WP.Notations in
 /--
 info: Aeneas.Step.SpecPartialTests.infiniteLoop_partialSpec.step_spec (h_div : False) : infiniteLoop ⦃ x✝ => False ⦄
 -/
@@ -159,6 +163,7 @@ axiom myCheck_partialSpec (x : U32) :
     (fun | .panic => x.val = 0 | .undef => x.val = 1)
     False
 
+open Aeneas.WP.Notations in
 /--
 info: Aeneas.Step.SpecPartialTests.myCheck_partialSpec.step_spec (x : U32) (h_fail_1 : ¬↑x = 0) (h_fail_2 : ¬↑x = 1) :
   myCheck x ⦃ z => z = x ⦄

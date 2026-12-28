@@ -1,6 +1,7 @@
 module
 import Aeneas.Tactic.Step
 
+open Aeneas.WP.Notations
 open Aeneas Std RustM Lean Elab Tactic
 
 namespace Aeneas.Tactic.Step.Tests.ParserErrors

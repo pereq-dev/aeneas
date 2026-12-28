@@ -5,6 +5,8 @@ public import Aeneas.Std.Core.Result
 public import Aeneas.Std.String
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
 open RustM

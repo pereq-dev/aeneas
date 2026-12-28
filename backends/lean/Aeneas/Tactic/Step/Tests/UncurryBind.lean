@@ -3,6 +3,7 @@ import Aeneas.Std.Slice
 import Aeneas.Tactic.Step
 import Aeneas.Do
 
+open Aeneas.WP.Notations
 open Aeneas Aeneas.Std RustM
 
 namespace Aeneas.Tactic.Step.Tests.UncurryBind

@@ -1,5 +1,6 @@
 import Aeneas
 import Demo.Demo
+open Aeneas.WP.Notations
 open Aeneas Std RustM
 
 

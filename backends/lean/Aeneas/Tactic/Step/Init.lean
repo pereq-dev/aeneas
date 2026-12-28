@@ -9,6 +9,8 @@ public import AeneasMeta.OptionConfig
 public import Mathlib.Order.Defs.LinearOrder
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas
 
 namespace Step
@@ -511,7 +513,7 @@ We convert a `partialSpec` theorem into a `Triple` theorem for `mvcgen` as follo
   look nicer. For instance, we rewrite `¬a ≤ b` into `b < a`.
 -/
 section
-open Aeneas.Std WP RustM
+open Aeneas.Std Aeneas.Std.WP RustM
 
 theorem mvcgen_fail_failEq_iff {α : Type u} {Q : Std.Do.PostCond α postShape}
     {c : Error} {P : Prop} :

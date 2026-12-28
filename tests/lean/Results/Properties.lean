@@ -3,6 +3,7 @@ public import Aeneas
 public import Results.Results
 public section
 
+open Aeneas.WP.Notations
 open Aeneas Aeneas.Std RustM
 
 /-! Proofs for the `Result::map` examples. -/

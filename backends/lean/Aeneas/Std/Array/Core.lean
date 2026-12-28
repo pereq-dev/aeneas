@@ -4,9 +4,11 @@ public import Aeneas.Std.Scalar.Core
 public import Aeneas.Data.List.List
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
-open RustM WP
+open RustM Aeneas.Std.WP
 
 /-!
 # Notations for `List`

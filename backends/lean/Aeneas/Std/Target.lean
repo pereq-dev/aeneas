@@ -1,6 +1,8 @@
 module
 public import Aeneas.Std.Scalar
 
+open Aeneas.WP.Notations
+
 /-! # Compilation Target and Target Features
 
     Models of the compilation target and of the target features which are

@@ -2,6 +2,8 @@ import Avl.Funs
 import Avl.Types
 import Avl.OrderSpec
 
+open Aeneas.WP.Notations
+
 namespace avl
 
 open Aeneas Std RustM

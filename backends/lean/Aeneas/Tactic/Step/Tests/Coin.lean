@@ -9,7 +9,7 @@ the `step` tactic (see `#register_spec_info` below).
 -/
 
 open Aeneas
-open Std RustM WP Data Coinductive Effect Lean.Order
+open Std RustM Aeneas.Std.WP Data Coinductive Effect Lean.Order
 
 namespace Aeneas.Tactic.Step.Tests.Coin
 

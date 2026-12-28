@@ -12,6 +12,8 @@ public import Aeneas.Std.WP
 public import Aeneas.Do
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas
 
 namespace Step
@@ -1279,6 +1281,8 @@ which is equivalent to:
 To make a theorem available for `step`, the user can tag it with the
 `@[step]` attribute. The theorem must have the following shape:
 ```lean
+open Aeneas.WP.Notations -- activates the `⦃ ⦄` notation
+
 theorem thm_name (arg1 : ty1) ... (argn : tyn)
     (h_pre1 : precondition_1) ... (h_prem : precondition_m) :
   f arg1 ... argn = ⦃ res1 ... resk => postcondition_1 ∧ ... ∧ postcondition_k ⦄

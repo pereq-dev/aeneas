@@ -7,9 +7,11 @@ public import Mathlib.Data.BitVec
 meta import Aeneas.Std.Scalar.Core
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
-open RustM Error Arith ScalarElab WP
+open RustM Error Arith ScalarElab Aeneas.Std.WP
 
 /-!
 # Remainder: Definitions

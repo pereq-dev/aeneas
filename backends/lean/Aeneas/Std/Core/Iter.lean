@@ -16,6 +16,8 @@ public import Aeneas.Std.Core.Ops
 public import Aeneas.Do.Elab
 public section
 
+open Aeneas.WP.Notations
+
 @[expose] section
 
 namespace Aeneas.Std

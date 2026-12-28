@@ -5,6 +5,8 @@ public import Aeneas.Std.Array.Array
 public import Aeneas.Std.StringDef
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
 @[reducible, expose, rust_type "core::fmt::Error"]

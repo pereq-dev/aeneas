@@ -3,6 +3,8 @@ import Aeneas.Std.Slice
 import Aeneas.Std.Array
 import Aeneas.Tactic.Step
 
+open Aeneas.WP.Notations
+
 /-!
 # Tests: empty subslices
 

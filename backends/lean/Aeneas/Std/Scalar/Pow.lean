@@ -3,6 +3,8 @@ public import Aeneas.Std.Scalar.Core
 public import Aeneas.Std.Scalar.Elab
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
 open RustM ScalarElab

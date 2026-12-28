@@ -175,12 +175,13 @@ end ResultImplementation
 end Aeneas.Std.WP
 
 /-
-We want the notations to live in the namespace `Aeneas`, not `Aeneas.Std.WP`
-TODO: use https://github.com/leanprover/lean4/pull/11355
+The notations live in their own namespace, so that a file only gets them with
+`open Aeneas.WP.Notations`. Were they active under `open Aeneas`, the postfix parser would consume
+the postcondition of Lean's `Std.WP` triples `⦃ P ⦄ x ⦃ Q ⦄`, which would then fail to parse.
 -/
-namespace Aeneas
+namespace Aeneas.WP.Notations
 
-open Aeneas.Std WP RustM
+open Aeneas.Std Aeneas.Std.WP RustM
 
 /-!
 # Hoare triple notation and elaboration
@@ -553,9 +554,11 @@ example : ok ((0, (1, (2, 3))), 4) ⦃ ((a, (b, (c, d))), e) => a = 0 ∧ b = 1 
 #guard_msgs in example : ok (0, (1, 2), ((3, 4, 5), 6)) ⦃ a (b, c) ((d, e, f), g) =>
     a = 0 ∧ b = 1 ∧ c = 2 ∧ d = 3 ∧ e = 4 ∧ f = 5 ∧ g = 6 ⦄ := by done
 
-end Aeneas
+end Aeneas.WP.Notations
 
 namespace Aeneas.Std.WP
+
+open Aeneas.WP.Notations
 
 section
   variable (U32 : Type _) [HAdd U32 U32 (RustM U32)]
@@ -749,6 +752,9 @@ namespace Aeneas.Std
 # Loops
 -/
 
+section
+open Aeneas.WP.Notations
+
 /-- General spec for loops with a termination measure.
 
 It is meant to derive lemmas to reason about loops: in most situations, one shouldn't
@@ -796,6 +802,8 @@ theorem loop.spec_decr_nat {α : Type u} {β : Type v}
   have := loop.spec measure inv post body x hBody hInv
   apply this
 
+end
+
 end Aeneas.Std
 
 namespace Aeneas.Std.WP
@@ -815,7 +823,7 @@ relating triples to `RustM.ok`.
 
 namespace Aeneas.Std
 
-open Std.Do WP RustM
+open Std.Do Aeneas.Std.WP RustM
 open Aeneas.Data.Coinductive
 
 /-- The post-shape of `RustM` in `mvcgen`: a failure (`Error`), any other effect, divergence. -/

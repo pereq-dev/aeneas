@@ -14,10 +14,11 @@ Panicking library operations are specified with `partialSpec`, so that:
 
 namespace Aeneas.Std.PartialSpecLibraryTests
 
-open Aeneas Aeneas.Std RustM Std.Do WP
+open Aeneas Aeneas.Std RustM Std.Do Aeneas.Std.WP
 
 set_option linter.deprecated.syntax false
 
+open Aeneas.WP.Notations in
 example (x y : U32) (h : y.val ≠ 0) : x / y ⦃ z => z.val = x.val / y.val ⦄ := by
   step*
 
@@ -41,6 +42,7 @@ example (b : Bool) : ⦃ ⌜ True ⌝ ⦄ massert b ⦃ ⇓? _ => ⌜ b ⌝ ⦄ 
 The converted lemmas keep upstream's universe-polymorphic binders: they apply to slices and arrays
 whose elements live in `Type 1` (here `Type` itself), and `step` uses them there. -/
 
+open Aeneas.WP.Notations in
 example (s : Slice Type) (n : Usize) (h : n.val ≤ s.length) :
     core.slice.Slice.split_at s n ⦃ s0 s1 => s0.length = n.val ∧ s1.length + n.val = s.length ⦄ := by
   step*

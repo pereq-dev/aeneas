@@ -2,6 +2,7 @@ module
 import Aeneas.Std.Core.CoreOption
 import Aeneas.Tactic.Step
 
+open Aeneas.WP.Notations
 open Aeneas Aeneas.Std RustM
 
 namespace higher_order_option

@@ -8,9 +8,11 @@ public import Aeneas.Data.ListN
 
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
-open RustM Error WP
+open RustM Error Aeneas.Std.WP
 open Aeneas.Data.ListN
 
 local macro_rules

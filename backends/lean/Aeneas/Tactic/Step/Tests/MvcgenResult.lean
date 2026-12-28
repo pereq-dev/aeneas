@@ -12,7 +12,7 @@ success, failure and divergence parts of a postcondition.
 
 namespace Aeneas.Std.MvcgenResultTests
 
-open Aeneas Aeneas.Std RustM Std.Do WP
+open Aeneas Aeneas.Std RustM Std.Do Aeneas.Std.WP
 
 set_option linter.deprecated.syntax false
 

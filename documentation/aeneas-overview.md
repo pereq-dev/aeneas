@@ -254,6 +254,8 @@ specification-then-proof pattern.
 Specifications are theorems decorated with `@[step]`:
 
 ```lean
+open Aeneas.WP.Notations
+
 @[step]
 theorem my_function_spec (args...) (preconditions...) :
     my_function args ⦃ result => postcondition result ⦄ := by
@@ -269,6 +271,11 @@ The `⦃ ... ⦄` notation expresses weakest preconditions over `RustM` values:
 - **For `RustM (T × (T → ...))`:** You can name both the returned value and
   the backward continuation:
   `f ⦃ x back => P x back ⦄`
+
+The notation is only active after `open Aeneas.WP.Notations`; `open Aeneas` is not
+enough. It lives in its own namespace because it clashes with the notation
+`⦃ P ⦄ f ⦃ Q ⦄` of Lean's `Std.WP` triples, which the `vcgen` tactic works on. Do
+not open it where you write such triples.
 
 This notation lets you state that the function succeeds and its result satisfies
 the postcondition.
@@ -309,6 +316,8 @@ def add (a : U32) (b : U32) : RustM U32 :=
 
 **Specification and proof:**
 ```lean
+open Aeneas.WP.Notations
+
 @[step]
 theorem add_spec (a b : U32) (h : a.val + b.val < U32.max) :
     add a b ⦃ c => c.val = a.val + b.val ⦄ := by

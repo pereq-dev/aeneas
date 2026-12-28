@@ -5,6 +5,8 @@
 The basic pattern for verifying an Aeneas-generated function:
 
 ```lean
+open Aeneas.WP.Notations
+
 @[step]
 theorem my_function_spec (x : U32) (h : precondition) :
   my_function x ⦃ result => postcondition result ⦄ := by
@@ -13,7 +15,7 @@ theorem my_function_spec (x : U32) (h : precondition) :
   -- finish remaining goals
 ```
 
-The `⦃ result => postcondition ⦄` notation is the weakest-precondition spec notation. For functions returning `RustM T`, it means "the function succeeds and the result satisfies the postcondition."
+The `⦃ result => postcondition ⦄` notation is the weakest-precondition spec notation, which `open Aeneas.WP.Notations` activates. For functions returning `RustM T`, it means "the function succeeds and the result satisfies the postcondition."
 
 For functions with backward continuations:
 ```lean

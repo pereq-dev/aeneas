@@ -5,7 +5,7 @@ public section
 
 namespace Aeneas.Std
 
-open RustM Error Arith ScalarElab WP
+open RustM Error Arith ScalarElab Aeneas.Std.WP
 
 /-!
 # Checked Remainder: Definitions

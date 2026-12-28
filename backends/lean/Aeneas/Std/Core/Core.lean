@@ -5,6 +5,8 @@ public meta import Aeneas.Tactic.Step.Init
 public import Aeneas.Tactic.Elab.TraitDefault.Init
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas
 
 namespace Std

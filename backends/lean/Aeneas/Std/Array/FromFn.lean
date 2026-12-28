@@ -3,6 +3,8 @@ public import Aeneas.Std.Array.Array
 public import Aeneas.Std.Core.Ops
 public section
 
+open Aeneas.WP.Notations
+
 /-! # `core::array::from_fn`
 
 Rust (<https://doc.rust-lang.org/std/array/fn.from_fn.html>, `library/core/src/array/mod.rs`):
@@ -13,7 +15,7 @@ creates the array `[cb(0), cb(1), ..., cb(N - 1)]`. -/
 
 namespace Aeneas.Std
 
-open RustM WP
+open RustM Aeneas.Std.WP
 
 /-- Rust fills the array with a `while` loop which calls the closure on the indices `0, 1, …, N - 1`
     and pushes each result into a buffer (`try_from_fn_erased`). -/

@@ -2,6 +2,7 @@ module
 public import Aeneas.Tactic.Step.Step
 public import AeneasMeta.Split
 public section
+open Aeneas.WP.Notations
 open Lean Meta Elab Tactic
 
 namespace Aeneas

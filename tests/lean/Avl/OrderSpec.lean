@@ -1,4 +1,5 @@
 import Avl.Funs
+open Aeneas.WP.Notations
 open Aeneas Std RustM
 
 namespace avl

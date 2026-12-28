@@ -3,6 +3,7 @@ import Aeneas.Do
 import Aeneas.Std.Slice
 import Aeneas.Tactic.Step
 
+open Aeneas.WP.Notations
 open Aeneas Aeneas.Std RustM
 
 namespace Aeneas.Tactic.Step.Tests.TupleDestruct

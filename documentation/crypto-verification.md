@@ -114,6 +114,8 @@ private theorem fold_reduce_add_mont_reduce (a : U32) (f : U32 → RustM α) :
 
 Step 3 — Prove specs for the helper:
 ```lean
+open Aeneas.WP.Notations
+
 @[local step]
 theorem reduce_add_mont_reduce_spec (a : U32) (h1 : a.val ≤ reduceAddInputBound) :
   reduce_add_mont_reduce a ⦃ a1 =>
