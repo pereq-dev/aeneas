@@ -5,6 +5,8 @@ import Aeneas.Tactic.Step.Step
 import Aeneas.Tactic.Solver.ScalarTac
 import Aeneas.Std
 
+open Aeneas.WP.Notations
+
 /-! # Tests for `dspec_induction` -/
 
 namespace Aeneas

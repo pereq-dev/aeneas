@@ -5,6 +5,8 @@ public import Mathlib.Algebra.Order.Floor.Div
 import Aeneas.Tactic.Solver.Grind.Init
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
 open RustM Error ScalarElab

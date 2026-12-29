@@ -6,14 +6,15 @@ import Aeneas.Tactic.Step
 # Tests: `@[step]` accepts `partialSpec` lemmas
 
 For a theorem using `partialSpec`, marking it with `@[step]` should register it for `step*` and
-for `mvcgen`.
+for `vcgen`.
 -/
 
 namespace Aeneas.Step.SpecPartialTests
 
-open Aeneas Aeneas.Std RustM Std.Do WP
+open Aeneas Aeneas.Std RustM Aeneas.Std.WP
+open _root_.Std.WP
 
-set_option linter.deprecated.syntax false
+set_option experimental.vcgen true
 
 /- ## Mock division: panics when dividing by zero, but does not specify `Error`. -/
 
@@ -31,16 +32,17 @@ example (x y : U32) (h : y.val ≠ 0) :
     spec (myDiv x y) (fun z => z.val = x.val / y.val) := by
   step*
 
-/-- mvcgen: total correctness -/
+/-- vcgen: total correctness -/
 example (x y : U32) (h : y.val ≠ 0) :
-    ⦃ ⌜ True ⌝ ⦄ (myDiv x y) ⦃ ⇓ z => ⌜ z.val = x.val / y.val ⌝ ⦄ := by
-  mvcgen
+    ⦃ True ⦄ (myDiv x y) ⦃ fun z => z.val = x.val / y.val ⦄ := by
+  vcgen <;> simp_all
 
-/-- mvcgen: partial correctness -/
+/-- vcgen: partial correctness -/
 example (x y : U32) :
-    ⦃ ⌜ True ⌝ ⦄ (myDiv x y) ⦃ ⇓? z => ⌜ z.val = x.val / y.val ⌝ ⦄ := by
-  mvcgen
+    ⦃ True ⦄ (myDiv x y) ⦃ fun z => z.val = x.val / y.val; ⊤ ⦄ := by
+  vcgen <;> simp_all
 
+open Aeneas.WP.Notations in
 /--
 info: Aeneas.Step.SpecPartialTests.myDiv_partialSpec.step_spec (x y : U32) (h_fail : ¬↑y = 0) :
   myDiv x y ⦃ z => ↑z = ↑x / ↑y ⦄
@@ -49,12 +51,11 @@ info: Aeneas.Step.SpecPartialTests.myDiv_partialSpec.step_spec (x y : U32) (h_fa
 #check myDiv_partialSpec.step_spec
 
 /--
-info: Aeneas.Step.SpecPartialTests.myDiv_partialSpec.mvcgen_spec (x y : U32) (Q : PostCond U32 postShape)
-  (h_ok : ∀ (r : U32), ↑r = ↑x / ↑y → PostCond.ok Q r) (h_fail : ∀ (e : Error), ↑y = 0 → PostCond.fail Q e) :
-  ⦃⌜True⌝⦄ myDiv x y ⦃Q⦄
+info: Aeneas.Step.SpecPartialTests.myDiv_partialSpec.vcgen_spec (x y : U32) (Q : U32 → Prop) (E : EPosts)
+  (h_ok : ∀ (r : U32), ↑r = ↑x / ↑y → Q r) (h_fail : ∀ (e : Error), ↑y = 0 → mayFail e E) : ⦃ True ⦄ myDiv x y ⦃ Q; E ⦄
 -/
 #guard_msgs in
-#check myDiv_partialSpec.mvcgen_spec
+#check myDiv_partialSpec.vcgen_spec
 
 /- ## Mock addition: panics on overflow, specifies `Error.panic` -/
 
@@ -68,6 +69,7 @@ axiom myAdd_partialSpec (x y : U32) :
     False
 
 -- Pushing `¬` through `>` should produce `≤`.
+open Aeneas.WP.Notations in
 /--
 info: Aeneas.Step.SpecPartialTests.myAdd_partialSpec.step_spec (x y : U32) (h_fail : ↑x + ↑y ≤ U32.max) :
   myAdd x y ⦃ z => ↑z = ↑x + ↑y ⦄
@@ -76,12 +78,12 @@ info: Aeneas.Step.SpecPartialTests.myAdd_partialSpec.step_spec (x y : U32) (h_fa
 #check myAdd_partialSpec.step_spec
 
 /--
-info: Aeneas.Step.SpecPartialTests.myAdd_partialSpec.mvcgen_spec (x y : U32) (Q : PostCond U32 postShape)
-  (h_ok : ∀ (r : U32), ↑r = ↑x + ↑y → PostCond.ok Q r) (h_fail : U32.max < ↑x + ↑y → PostCond.fail Q Error.panic) :
-  ⦃⌜True⌝⦄ myAdd x y ⦃Q⦄
+info: Aeneas.Step.SpecPartialTests.myAdd_partialSpec.vcgen_spec (x y : U32) (Q : U32 → Prop) (E : EPosts)
+  (h_ok : ∀ (r : U32), ↑r = ↑x + ↑y → Q r) (h_fail : U32.max < ↑x + ↑y → mayFail Error.panic E) :
+  ⦃ True ⦄ myAdd x y ⦃ Q; E ⦄
 -/
 #guard_msgs in
-#check myAdd_partialSpec.mvcgen_spec
+#check myAdd_partialSpec.vcgen_spec
 
 
 /- ## Mock signed add: panics on over- and underflow -/
@@ -95,6 +97,7 @@ axiom myAddSigned_partialSpec (x y : I32) :
     (fun | .panic => (x.val + y.val > I32.max ∨ x.val + y.val < I32.min) | _ => False)
     False
 
+open Aeneas.WP.Notations in
 /--
 info: Aeneas.Step.SpecPartialTests.myAddSigned_partialSpec.step_spec (x y : I32) (h_fail_1 : ↑x + ↑y ≤ I32.max)
   (h_fail_2 : I32.min ≤ ↑x + ↑y) : myAddSigned x y ⦃ z => ↑z = ↑x + ↑y ⦄
@@ -103,12 +106,12 @@ info: Aeneas.Step.SpecPartialTests.myAddSigned_partialSpec.step_spec (x y : I32)
 #check myAddSigned_partialSpec.step_spec
 
 /--
-info: Aeneas.Step.SpecPartialTests.myAddSigned_partialSpec.mvcgen_spec (x y : I32) (Q : PostCond I32 postShape)
-  (h_ok : ∀ (r : I32), ↑r = ↑x + ↑y → PostCond.ok Q r) (h_fail_1 : I32.max < ↑x + ↑y → PostCond.fail Q Error.panic)
-  (h_fail_2 : ↑x + ↑y < I32.min → PostCond.fail Q Error.panic) : ⦃⌜True⌝⦄ myAddSigned x y ⦃Q⦄
+info: Aeneas.Step.SpecPartialTests.myAddSigned_partialSpec.vcgen_spec (x y : I32) (Q : I32 → Prop) (E : EPosts)
+  (h_ok : ∀ (r : I32), ↑r = ↑x + ↑y → Q r) (h_fail_1 : I32.max < ↑x + ↑y → mayFail Error.panic E)
+  (h_fail_2 : ↑x + ↑y < I32.min → mayFail Error.panic E) : ⦃ True ⦄ myAddSigned x y ⦃ Q; E ⦄
 -/
 #guard_msgs in
-#check myAddSigned_partialSpec.mvcgen_spec
+#check myAddSigned_partialSpec.vcgen_spec
 
 
 /- ## Mock infinte loop: always diverges -/
@@ -122,6 +125,7 @@ axiom infiniteLoop_partialSpec :
     (fun _ => False)
     True
 
+open Aeneas.WP.Notations in
 /--
 info: Aeneas.Step.SpecPartialTests.infiniteLoop_partialSpec.step_spec (h_div : False) : infiniteLoop ⦃ x✝ => False ⦄
 -/
@@ -129,24 +133,23 @@ info: Aeneas.Step.SpecPartialTests.infiniteLoop_partialSpec.step_spec (h_div : F
 #check infiniteLoop_partialSpec.step_spec
 
 /--
-info: Aeneas.Step.SpecPartialTests.infiniteLoop_partialSpec.mvcgen_spec (Q : PostCond Unit postShape)
-  (h_div : PostCond.div Q) : ⦃⌜True⌝⦄ infiniteLoop ⦃Q⦄
+info: Aeneas.Step.SpecPartialTests.infiniteLoop_partialSpec.vcgen_spec (Q : Unit → Prop) (E : EPosts) (h_div : mayDiverge E) :
+  ⦃ True ⦄ infiniteLoop ⦃ Q; E ⦄
 -/
 #guard_msgs in
-#check infiniteLoop_partialSpec.mvcgen_spec
+#check infiniteLoop_partialSpec.vcgen_spec
 
 
-/- ## Composition: `step*` and `mvcgen` chain several `partialSpec` lemmas -/
+/- ## Composition: `step*` and `vcgen` chain several `partialSpec` lemmas -/
 
 example (x y z : U32) (h0 : x.val + y.val ≤ U32.max) (h1 : z.val ≠ 0) :
     spec (do let s ← myAdd x y; myDiv s z) (fun r => r.val = (x.val + y.val) / z.val) := by
   step*
 
 example (x y z : U32) :
-    ⦃ ⌜ True ⌝ ⦄ (do let s ← myAdd x y; myDiv s z)
-    ⦃ ⇓? r => ⌜ r.val = (x.val + y.val) / z.val ⌝ ⦄ := by
-  mvcgen
-  simp_all
+    ⦃ True ⦄ (do let s ← myAdd x y; myDiv s z)
+    ⦃ fun r => r.val = (x.val + y.val) / z.val; ⊤ ⦄ := by
+  vcgen <;> simp_all
 
 /- ## Several error cases in the failure predicate -/
 
@@ -159,6 +162,7 @@ axiom myCheck_partialSpec (x : U32) :
     (fun | .panic => x.val = 0 | .undef => x.val = 1)
     False
 
+open Aeneas.WP.Notations in
 /--
 info: Aeneas.Step.SpecPartialTests.myCheck_partialSpec.step_spec (x : U32) (h_fail_1 : ¬↑x = 0) (h_fail_2 : ¬↑x = 1) :
   myCheck x ⦃ z => z = x ⦄
@@ -167,11 +171,10 @@ info: Aeneas.Step.SpecPartialTests.myCheck_partialSpec.step_spec (x : U32) (h_fa
 #check myCheck_partialSpec.step_spec
 
 /--
-info: Aeneas.Step.SpecPartialTests.myCheck_partialSpec.mvcgen_spec (x : U32) (Q : PostCond U32 postShape)
-  (h_ok : PostCond.ok Q x) (h_fail_1 : ↑x = 0 → PostCond.fail Q Error.panic)
-  (h_fail_2 : ↑x = 1 → PostCond.fail Q Error.undef) : ⦃⌜True⌝⦄ myCheck x ⦃Q⦄
+info: Aeneas.Step.SpecPartialTests.myCheck_partialSpec.vcgen_spec (x : U32) (Q : U32 → Prop) (E : EPosts) (h_ok : Q x)
+  (h_fail_1 : ↑x = 0 → mayFail Error.panic E) (h_fail_2 : ↑x = 1 → mayFail Error.undef E) : ⦃ True ⦄ myCheck x ⦃ Q; E ⦄
 -/
 #guard_msgs in
-#check myCheck_partialSpec.mvcgen_spec
+#check myCheck_partialSpec.vcgen_spec
 
 end Aeneas.Step.SpecPartialTests

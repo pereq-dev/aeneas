@@ -4,6 +4,8 @@ public import Aeneas.Std.Scalar.Elab
 public import Aeneas.Std.Core.Cmp
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
 open RustM ScalarElab

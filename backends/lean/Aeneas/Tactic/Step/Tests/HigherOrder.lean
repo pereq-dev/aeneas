@@ -2,6 +2,7 @@ module
 import Aeneas.Std.Slice
 import Aeneas.Tactic.Step
 
+open Aeneas.WP.Notations
 open Aeneas Aeneas.Std RustM ControlFlow Error
 
 namespace higher_order

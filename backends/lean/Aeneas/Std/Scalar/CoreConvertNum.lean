@@ -15,11 +15,13 @@ public import Aeneas.Tactic.Solver.Arith.Lemmas
 public import Aeneas.Data.BitVec
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas
 
 namespace Std
 
-open RustM Error ScalarElab WP
+open RustM Error ScalarElab Aeneas.Std.WP
 
 namespace core.convert
 

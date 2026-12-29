@@ -53,6 +53,8 @@ For each new function, prove the `@[step]` theorem (`<function>.spec`) which mak
 In `tests/lean/<Name>/Properties.lean` (imported by `tests/lean/<Name>.lean`; then `make -C tests/lean lakefile.lean`), prove a specification of each `pub fn` of the examples, covering every facet (each constructor, empty inputs, failures):
 
 ```lean
+open Aeneas.WP.Notations
+
 attribute [local step_simps] incr.closure.Insts.CoreOpsFunctionFnOnceTupleU32U32.call_once
 
 theorem incr_ok (v : U32) (h : v.val + 1 ≤ U32.max) :

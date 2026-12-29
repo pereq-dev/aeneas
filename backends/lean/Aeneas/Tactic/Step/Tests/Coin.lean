@@ -9,7 +9,7 @@ the `step` tactic (see `#register_spec_info` below).
 -/
 
 open Aeneas
-open Std RustM WP Data Coinductive Effect Lean.Order
+open Std RustM Aeneas.Std.WP Data Coinductive Effect Lean.Order
 
 namespace Aeneas.Tactic.Step.Tests.Coin
 
@@ -157,7 +157,7 @@ meta def prepareIntroOutputs : PrepareIntroOutputs := do
   mk_spec_bind := ``coinSpec_bind
   mk_spec_bind_skip_args := 4
   prepare_intro_outputs := ``prepareIntroOutputs
-  to_mvcgen := .none
+  to_vcgen := .none
   liftings := #[
     { from_statement := ``Std.WP.spec
       conversion_thm := ``spec_coinSpec

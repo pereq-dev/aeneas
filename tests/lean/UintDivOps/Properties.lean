@@ -3,6 +3,7 @@ public import Aeneas
 public import UintDivOps.UintDivOps
 public section
 
+open Aeneas.WP.Notations
 open Aeneas Aeneas.Std RustM
 
 /-! Proofs about the extracted `tests/src/uint-div-ops.rs`, using the specification theorems of the

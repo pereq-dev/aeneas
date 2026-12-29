@@ -8,7 +8,7 @@ public section
 
 namespace Aeneas.Std
 
-open RustM Error Arith WP
+open RustM Error Arith Aeneas.Std.WP
 
 /-!
 # Negation: Definitions

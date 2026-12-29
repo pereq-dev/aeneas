@@ -6,7 +6,8 @@ description: Canonical proof patterns for Aeneas Lean proofs — loop template, 
 # Proof Patterns — Reference Examples
 
 Canonical proof patterns for Aeneas-generated Lean code. Each pattern shows the
-minimal structure needed; adapt to your specific function.
+minimal structure needed; adapt to your specific function. The `⦃ ⦄` notation needs
+`open Aeneas.WP.Notations`.
 
 ## Loop — Canonical Template
 

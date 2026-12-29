@@ -1,5 +1,6 @@
 import Curve25519.Curve25519
 
+open Aeneas.WP.Notations
 open Aeneas Std RustM
 
 namespace curve25519

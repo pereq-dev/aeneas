@@ -3,6 +3,8 @@ public import Aeneas.Tactic.Step.Step
 public meta import Aeneas.Std.Array.Array
 public section
 
+open Aeneas.WP.Notations
+
 /-!
 # Step Array Spec
 
@@ -37,7 +39,7 @@ namespace Aeneas
 
 namespace Std
 
-open RustM WP
+open RustM Aeneas.Std.WP
 
 meta def Array.allIdx (f : Usize → α → Bool) (ls : List α) (i : Nat := 0) : Bool :=
   match ls with

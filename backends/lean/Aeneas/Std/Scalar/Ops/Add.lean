@@ -6,9 +6,11 @@ public import Aeneas.Tactic.Solver.ScalarTac
 public import Mathlib.Data.BitVec
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
-open RustM Error Arith ScalarElab WP
+open RustM Error Arith ScalarElab Aeneas.Std.WP
 
 /-!
 # Addition: Definitions

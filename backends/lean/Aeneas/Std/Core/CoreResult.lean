@@ -5,6 +5,8 @@ public meta import Aeneas.Tactic.Step.Init
 
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
 open RustM

@@ -101,6 +101,7 @@ import Aeneas
 import MyCrate.Code.Funs
 
 open MyCrate
+open Aeneas.WP.Notations
 
 #setup_aeneas_simps
 
@@ -116,6 +117,7 @@ theorem add_overflow_spec (a b : U32) (h : a.val + b.val ≤ U32.max) :
 
 Key elements:
 - **`import Aeneas`** — brings in all Aeneas tactics and primitives
+- **`open Aeneas.WP.Notations`** — activates the `⦃ ... ⦄` notation
 - **`#setup_aeneas_simps`** — configures simp lemmas for Aeneas patterns
 - **`@[step]`** — registers the theorem for the `step` tactic
 - **`⦃ c => ... ⦄`** — weakest-precondition notation: "the function succeeds and the result `c` satisfies..."

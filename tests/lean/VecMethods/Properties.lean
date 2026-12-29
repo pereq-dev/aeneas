@@ -3,6 +3,7 @@ public import Aeneas
 public import VecMethods.VecMethods
 public section
 
+open Aeneas.WP.Notations
 open Aeneas Aeneas.Std RustM
 
 /-! Proofs for `Vec::is_empty` examples. -/

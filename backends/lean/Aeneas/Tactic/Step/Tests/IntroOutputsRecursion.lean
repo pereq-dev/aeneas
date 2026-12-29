@@ -4,6 +4,7 @@ public meta import Lean
 public meta import Aeneas.Tactic.Step
 import Aeneas.Tactic.Solver.ScalarTac
 
+open Aeneas.WP.Notations
 open Aeneas Aeneas.Std RustM
 
 namespace Aeneas.Tactic.Step.Tests.IntroOutputsRecursion

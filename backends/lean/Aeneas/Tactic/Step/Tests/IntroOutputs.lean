@@ -5,6 +5,7 @@ import Aeneas.Tactic.Step
 
 /-! # `introOutputs` tests -/
 
+open Aeneas.WP.Notations
 open Aeneas Aeneas.Std RustM
 
 namespace Aeneas.Tactic.Step.Tests.IntroOutputs

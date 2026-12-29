@@ -11,11 +11,13 @@ public meta import Lean.Elab.Tactic.Basic
 import Aeneas.Tactic.Misc.FCongr.FCongr
 public section
 
+open Aeneas.WP.Notations
+
 @[expose] section
 
 namespace Aeneas.Std
 
-open RustM Error core.ops.range WP
+open RustM Error core.ops.range Aeneas.Std.WP
 
 attribute [-simp] List.getElem!_eq_getElem?_getD
 

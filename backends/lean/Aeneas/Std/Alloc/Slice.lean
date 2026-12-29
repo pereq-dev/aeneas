@@ -4,9 +4,11 @@ public import Aeneas.Std.Alloc.Vec
 
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
-open RustM WP
+open RustM Aeneas.Std.WP
 
 @[expose, rust_fun "alloc::slice::{[@T]}::to_vec"]
 def alloc.slice.Slice.to_vec

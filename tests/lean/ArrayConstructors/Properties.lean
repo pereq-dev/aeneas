@@ -3,6 +3,7 @@ public import Aeneas
 public import ArrayConstructors.ArrayConstructors
 public section
 
+open Aeneas.WP.Notations
 open Aeneas Aeneas.Std RustM
 
 /-! Proofs about the `core::array::from_fn` examples. -/

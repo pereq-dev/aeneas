@@ -6,7 +6,7 @@ public section
 
 namespace Aeneas.Std
 
-open RustM WP
+open RustM Aeneas.Std.WP
 
 @[step]
 theorem massert_spec (b : Prop) [Decidable b] :

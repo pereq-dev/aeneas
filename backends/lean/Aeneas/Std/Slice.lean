@@ -9,9 +9,11 @@ public import Aeneas.Tactic.Simp.SimpScalar.SimpScalar
 public import Aeneas.Std.SliceDef
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
-open RustM Error core.ops.range WP
+open RustM Error core.ops.range Aeneas.Std.WP
 
 local macro_rules
 | `(tactic| get_elem_tactic) => `(tactic| grind)

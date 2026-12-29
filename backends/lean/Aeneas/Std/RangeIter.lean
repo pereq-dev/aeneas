@@ -6,9 +6,11 @@ public import Aeneas.Std.Scalar
 public import Aeneas.Std.SliceIter
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas.Std
 
-open RustM core.ops.range WP ScalarElab
+open RustM core.ops.range Aeneas.Std.WP ScalarElab
 
 -- ============================================================================
 -- Generic UScalar Range/StepBy iterator specs

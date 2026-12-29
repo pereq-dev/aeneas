@@ -9,11 +9,13 @@ public import Aeneas.Std.Core.Cmp
 import all Init.Data.List.Control
 public section
 
+open Aeneas.WP.Notations
+
 /-! Array definitions which mention slices -/
 
 namespace Aeneas.Std
 
-open RustM Error core.ops.range WP
+open RustM Error core.ops.range Aeneas.Std.WP
 
 attribute [-simp] List.getElem!_eq_getElem?_getD
 

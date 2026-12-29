@@ -11,11 +11,13 @@ public import Aeneas.Std.WP
 
 public section
 
+open Aeneas.WP.Notations
+
 namespace Aeneas
 
 namespace Std
 
-open RustM Error WP
+open RustM Error Aeneas.Std.WP
 
 local macro_rules
 | `(tactic| get_elem_tactic) => `(tactic| grind)

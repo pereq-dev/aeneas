@@ -67,7 +67,10 @@ structure SpecInfo where
   If the tactic does not solve the goal, `step`/`step*` revert any modification it performed. -/
   discharge_tactic : Option Name := none
 
-  to_mvcgen: Option Name
+  /-- Theorem that turns a specification into a `vcgen` one (optional), used by `@[step]` to
+  generate the `vcgen_spec` lemmas. It takes the specification as its first explicit argument; the
+  parameters after it become parameters of the generated lemma. -/
+  to_vcgen : Option Name
 
   liftings : Array LiftingInfo
   deriving Inhabited

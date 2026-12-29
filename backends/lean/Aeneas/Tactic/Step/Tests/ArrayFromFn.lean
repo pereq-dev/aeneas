@@ -8,6 +8,7 @@ import Aeneas.Tactic.Step
 `HigherOrderOption.lean`, the closure functions are marked with `step_simps` so that `step` can go
 through them. -/
 
+open Aeneas.WP.Notations
 open Aeneas Aeneas.Std RustM
 
 namespace array_from_fn

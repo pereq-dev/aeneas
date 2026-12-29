@@ -1,5 +1,6 @@
 import Hashmap.Funs
 
+open Aeneas.WP.Notations
 open Aeneas Std RustM
 
 local macro_rules

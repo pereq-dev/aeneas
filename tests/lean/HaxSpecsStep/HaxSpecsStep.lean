@@ -4,6 +4,7 @@ module
 public import Aeneas
 @[expose] public section
 open Aeneas Aeneas.Std RustM ControlFlow Error
+open Aeneas.WP.Notations
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
